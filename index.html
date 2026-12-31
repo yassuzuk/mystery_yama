@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>洋館ミステリー案内 山ちゃん殺人事件</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js (ファミコン風チップチューンBGM＆SE用) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- レトロドット風日本語フォント -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ===================== ファミコンADV風 全体スタイル ===================== */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'DotGothic16', 'Hiragino Kaku Gothic ProN', monospace;
+            overflow-x: hidden;
+            margin: 0;
+        }
+        .font-title {
+            font-family: 'Shippori Mincho', serif;
+        }
+        /* ピクセルアートのくっきり表示 */
+        .pixel-art {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        /* ファミコン風 白枠ウィンドウ */
+        .retro-box {
+            background-color: #000000;
+            border: 3px solid #ffffff;
+            border-radius: 6px;
+            box-shadow: inset 0 0 0 2px #000000;
+        }
+        /* 縦コマンドボタン（偽りの黒真珠スタイル） */
+        .cmd-btn {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            text-align: left;
+            padding: 5px 4px 5px 18px;
+            position: relative;
+            font-size: 0.92rem;
+            line-height: 1.25;
+            letter-spacing: 0.04em;
+            color: #ffffff;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.12s, color 0.12s;
+        }
+        .cmd-btn:hover,
+        .cmd-btn:focus-visible,
+        .cmd-btn.active {
+            background-color: rgba(255, 255, 255, 0.14);
+            color: #fde047;
+            outline: none;
+        }
+        .cmd-btn.active::before,
+        .cmd-btn:hover::before {
+            content: '▶';
+            position: absolute;
+            left: 3px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.72rem;
+            color: #fde047;
+        }
+        /* サブメニュー選択肢ボタン */
+        .sub-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            text-align: left;
+            padding: 9px 10px;
+            font-size: 0.88rem;
+            color: #ffffff;
+            background-color: #0a0a0a;
+            border: 2px solid #525252;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+        .sub-btn:hover,
+        .sub-btn:active {
+            border-color: #fde047;
+            background-color: #172554;
+            color: #fde047;
+        }
+        /* 点滅プロンプト */
+        @keyframes blinkCursor {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .blink-cursor {
+            animation: blinkCursor 0.9s infinite;
+        }
+        /* シーン切替フラッシュ */
+        @keyframes flashScene {
+            0% { filter: brightness(2.2); }
+            100% { filter: brightness(1); }
+        }
+        .scene-flash {
+            animation: flashScene 0.3s ease-out;
+        }
+        /* 紙吹雪・花火・豪華エンディング演出 */
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0.85; }
+        }
+        .confetti {
+            position: fixed;
+            top: -12px;
+            width: 9px;
+            height: 15px;
+            z-index: 60;
+            pointer-events: none;
+            animation: confettiFall linear infinite;
+        }
+        @keyframes spinGlow {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        .ending-spotlight {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 220vmax;
+            height: 220vmax;
+            background: conic-gradient(
+                from 0deg,
+                rgba(250, 204, 21, 0.22) 0deg 20deg,
+                transparent 20deg 45deg,
+                rgba(56, 189, 248, 0.16) 45deg 65deg,
+                transparent 65deg 90deg,
+                rgba(250, 204, 21, 0.22) 90deg 110deg,
+                transparent 110deg 135deg,
+                rgba(244, 114, 182, 0.16) 135deg 155deg,
+                transparent 155deg 180deg,
+                rgba(250, 204, 21, 0.22) 180deg 200deg,
+                transparent 200deg 225deg,
+                rgba(56, 189, 248, 0.16) 225deg 245deg,
+                transparent 245deg 270deg,
+                rgba(250, 204, 21, 0.22) 270deg 290deg,
+                transparent 290deg 315deg,
+                rgba(244, 114, 182, 0.16) 315deg 335deg,
+                transparent 335deg 360deg
+            );
+            animation: spinGlow 22s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes goldShimmer {
+            0%, 100% { text-shadow: 0 0 8px #facc15, 2px 2px 0 #78350f; }
+            50% { text-shadow: 0 0 22px #fef08a, 0 0 36px #f59e0b, 2px 2px 0 #78350f; }
+        }
+        .gold-title {
+            animation: goldShimmer 1.8s ease-in-out infinite;
+        }
+        @keyframes fireworkBurst {
+            0% { transform: scale(0.1); opacity: 1; }
+            70% { transform: scale(1.25); opacity: 0.9; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+        .firework {
+            position: fixed;
+            width: 88px;
+            height: 88px;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 58;
+            animation: fireworkBurst 1.35s ease-out forwards;
+        }
+        @keyframes creditsScroll {
+            0% { transform: translateY(100%); }
+            100% { transform: translateY(-105%); }
+        }
+        .credits-track {
+            animation: creditsScroll 16s linear infinite;
+        }
+        .credits-track:hover {
+            animation-play-state: paused;
+        }
+        /* スクロールバー美化 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #111111; }
+        ::-webkit-scrollbar-thumb { background: #525252; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 sm:p-4 bg-black">
+
+    <!-- 紙吹雪・花火エフェクト用コンテナ -->
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <!-- セーブ・章進行 通知トースト -->
+    <div id="retro-toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[70] retro-box px-4 py-2 text-xs sm:text-sm text-yellow-300 shadow-[0_0_20px_rgba(250,204,21,0.4)] whitespace-nowrap"></div>
+
+    <!-- ================= メインゲーム筐体 ================= -->
+    <div class="w-full max-w-lg bg-black border-2 border-neutral-800 rounded-lg p-2.5 sm:p-3.5 flex flex-col gap-2.5 min-h-[640px]">
+
+        <!-- ================= 1. タイトル画面 ================= -->
+        <div id="title-screen" class="flex-1 flex flex-col items-center justify-between p-4 text-center retro-box">
+            <div class="w-full flex justify-between items-center text-xs text-neutral-400">
+                <span>FAMICOM STYLE ADV</span>
+                <button id="title-bgm-btn" onclick="toggleTitleBGM()" class="text-yellow-300 hover:underline cursor-pointer px-2 py-1">
+                    ♪BGM:ON
+                </button>
+            </div>
+
+            <div class="my-2 flex flex-col items-center w-full">
+                <p class="text-xs sm:text-sm tracking-[0.22em] text-sky-300 mb-1">洋館ミステリー案内</p>
+                <h1 class="font-title text-3xl sm:text-4xl font-black text-white tracking-wider drop-shadow-[3px_3px_0_#7f1d1d]">
+                    山ちゃん殺人事件
+                </h1>
+                <p class="text-[11px] sm:text-xs text-amber-300 mt-1">〜 偽りの遺言と霧の屋敷 〜</p>
+
+                <!-- 制作者クレジット表示 -->
+                <div class="mt-2 px-3 py-1 border border-sky-400/70 bg-slate-950 rounded text-[11px] text-sky-200 tracking-wide">
+                    ✦ Created by <span class="text-yellow-300 font-bold">Yasuhiro Suzuki</span> with <span class="text-sky-300 font-bold">Gemini</span> ✦
+                </div>
+
+                <!-- 240x136 ファミコン風ドット絵キービジュアル -->
+                <div class="mt-3 w-full max-w-sm border-[3px] border-white bg-black overflow-hidden shadow-[0_0_24px_rgba(56,189,248,0.22)]">
+                    <canvas id="title-canvas" width="240" height="136" class="w-full h-auto block pixel-art"></canvas>
+                </div>
+                <p class="text-[11px] text-neutral-400 mt-2">全4章・8エリア・12の証拠品で真相を暴け</p>
+            </div>
+
+            <div class="w-full flex flex-col gap-2 mt-2">
+                <button onclick="startGame()" class="w-full py-2.5 retro-box bg-white text-black font-bold text-base hover:bg-yellow-300 active:bg-yellow-400 transition cursor-pointer">
+                    ▶ はじめから そうさする
+                </button>
+                <button id="continue-btn" onclick="loadGameData()" disabled class="w-full py-2.5 retro-box text-sm text-neutral-500 border-neutral-600 cursor-not-allowed transition">
+                    つづきから（セーブデータなし）
+                </button>
+                <button onclick="openRelationsModal()" class="w-full py-2 retro-box text-sm hover:bg-neutral-900 transition cursor-pointer">
+                    じんぶつ・そうかんず
+                </button>
+            </div>
+
+            <p class="text-[11px] text-neutral-400 mt-3">© 2027 Yasuhiro Suzuki × Gemini / プレイ目安: 15分</p>
+        </div>
+
+        <!-- ================= 2. ゲーム本編画面（偽りの黒真珠レイアウト） ================= -->
+        <div id="game-screen" class="hidden flex-1 flex flex-col gap-2.5">
+
+            <!-- 上部ステータスバー -->
+            <div class="flex items-center justify-between gap-1.5 text-[11px] sm:text-xs px-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span id="chapter-badge" class="px-1.5 py-0.5 bg-red-900 border border-red-400 text-white rounded shrink-0">第1章</span>
+                    <span id="room-name-badge" class="text-yellow-300 truncate font-bold">しょさい（事件現場）</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="clue-count-badge" class="text-sky-300">しょうこ:0/12</span>
+                    <button id="game-bgm-btn" onclick="toggleGameBGM()" class="px-2 py-0.5 border border-neutral-500 rounded text-yellow-300 hover:border-white cursor-pointer">
+                        ♪ON
+                    </button>
+                    <button onclick="returnToTitle()" class="px-2 py-0.5 border border-neutral-500 rounded text-neutral-200 hover:border-white cursor-pointer">
+                        タイトル
+                    </button>
+                </div>
+            </div>
+
+            <!-- 中段：左にファミコン風ドット絵シーン、右にコマンドリスト -->
+            <div class="grid grid-cols-12 gap-2 items-stretch">
+                <!-- 左：160x112 ファミコン風ドット絵ビュー -->
+                <div id="scene-wrap" class="col-span-8 border-[3px] border-white bg-black rounded overflow-hidden flex items-center justify-center relative min-h-[175px] sm:min-h-[210px]">
+                    <canvas id="scene-canvas" width="160" height="112" class="w-full h-full object-contain block pixel-art"></canvas>
+                </div>
+
+                <!-- 右：縦コマンド一覧 -->
+                <div class="col-span-4 py-0.5 flex flex-col justify-between">
+                    <div class="flex flex-col gap-0.5" id="main-cmd-list">
+                        <button class="cmd-btn" data-cmd="move" onclick="openSubMenu('move', this)">ばしょいどう</button>
+                        <button class="cmd-btn" data-cmd="talk" onclick="openSubMenu('talk', this)">きけ</button>
+                        <button class="cmd-btn" data-cmd="look" onclick="openSubMenu('look', this)">しらべろ</button>
+                        <button class="cmd-btn" data-cmd="show" onclick="openSubMenu('show', this)">みせろ</button>
+                        <button class="cmd-btn" data-cmd="call" onclick="callDetective(this)">よべ</button>
+                        <button class="cmd-btn" data-cmd="memo" onclick="openNotebook()">そうさメモ</button>
+                        <button class="cmd-btn text-emerald-300" data-cmd="save" onclick="saveGameData(this)">きろくする</button>
+                        <button class="cmd-btn text-amber-300" data-cmd="accuse" onclick="openAccuseModal()">こくはつする</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- サブメニュー（ばしょいどう / きけ / しらべろ / みせろ 選択パネル） -->
+            <div id="submenu-overlay" class="hidden retro-box p-2.5">
+                <div class="flex items-center justify-between border-b border-neutral-700 pb-1.5 mb-2">
+                    <span id="submenu-title" class="text-xs sm:text-sm text-yellow-300 font-bold">せんたく</span>
+                    <button onclick="closeSubMenu()" class="text-xs px-2 py-0.5 border border-neutral-500 rounded text-neutral-300 hover:text-white cursor-pointer">
+                        ✕ とじる
+                    </button>
+                </div>
+                <div id="submenu-items" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-0.5"></div>
+            </div>
+
+            <!-- 下部：ファミコンADV風メッセージウィンドウ -->
+            <div onclick="finishTypingImmediately()" class="retro-box p-3 sm:p-4 flex-1 flex flex-col justify-between min-h-[168px] cursor-pointer select-none">
+                <div>
+                    <div id="speaker-name" class="text-xs sm:text-sm text-yellow-300 mb-1 tracking-wider font-bold">ナレーション</div>
+                    <p id="dialogue-text" class="text-sm sm:text-[15px] leading-relaxed whitespace-pre-line text-white"></p>
+                </div>
+                <div class="flex items-center justify-between mt-3 pt-1 text-xs text-neutral-400">
+                    <span id="dialogue-prompt" class="text-white">あなた「？」<span class="blink-cursor">▼</span></span>
+                    <span class="text-[10px] text-neutral-500">タップで全文表示</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 3. 登場人物・相関図モーダル ================= -->
+        <div id="relations-modal" class="hidden fixed inset-0 bg-black/90 z-40 flex items-center justify-center p-3">
+            <div class="w-full max-w-md retro-box p-4 max-h-[88vh] flex flex-col">
+                <div class="flex items-center justify-between border-b border-neutral-700 pb-2 mb-3">
+                    <h2 class="text-base sm:text-lg text-yellow-300 font-bold">じんぶつ・そうかんず</h2>
+                    <button onclick="closeRelationsModal()" class="px-2.5 py-1 border border-neutral-500 rounded text-xs hover:bg-neutral-800 cursor-pointer">とじる</button>
+                </div>
+                <div id="relations-grid" class="space-y-2.5 overflow-y-auto pr-1 text-xs sm:text-sm"></div>
+                <div class="mt-3 pt-2 border-t border-neutral-700 text-[11px] text-neutral-300 leading-relaxed">
+                    【事件のあらすじ】嵐の夜、山ちゃん所有の洋館「霧雨館」の書斎で、内側から鍵のかかった密室状態のなか山ちゃんが遺体で発見された。屋敷にいる4人の関係者に、隠された秘密とは…？
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 4. そうさメモ（証拠品手帳）モーダル ================= -->
+        <div id="notebook-modal" class="hidden fixed inset-0 bg-black/90 z-40 flex items-center justify-center p-3">
+            <div class="w-full max-w-md retro-box p-4 max-h-[88vh] flex flex-col">
+                <div class="flex items-center justify-between border-b border-neutral-700 pb-2 mb-2">
+                    <h2 class="text-base sm:text-lg text-sky-300 font-bold">そうさメモ <span id="notebook-count" class="text-xs text-yellow-300"></span></h2>
+                    <div class="flex gap-1.5">
+                        <button onclick="closeNotebook(); openRelationsModal();" class="px-2 py-1 border border-sky-400 rounded text-xs text-sky-300 hover:bg-sky-950 cursor-pointer">じんぶつ</button>
+                        <button onclick="closeNotebook()" class="px-2.5 py-1 border border-neutral-500 rounded text-xs hover:bg-neutral-800 cursor-pointer">とじる</button>
+                    </div>
+                </div>
+                <div id="notebook-list" class="space-y-2 overflow-y-auto pr-1 flex-1 text-xs sm:text-sm"></div>
+            </div>
+        </div>
+
+        <!-- ================= 5. こくはつ（推理対決）モーダル ================= -->
+        <div id="accuse-modal" class="hidden fixed inset-0 bg-black/90 z-40 flex items-center justify-center p-3">
+            <div class="w-full max-w-md retro-box p-4 border-amber-300">
+                <div class="flex items-center justify-between border-b border-neutral-700 pb-2 mb-3">
+                    <h2 class="text-base sm:text-lg text-amber-300 font-bold">⚖ しんはんにん を こくはつする</h2>
+                    <button onclick="closeAccuseModal()" class="px-2.5 py-1 border border-neutral-500 rounded text-xs hover:bg-neutral-800 cursor-pointer">やめる</button>
+                </div>
+                <p class="text-xs text-neutral-300 mb-3 leading-relaxed">
+                    山ちゃんを殺害した真犯人と、言い逃れできない「決定的な証拠」を1つ選び、全員の前で突きつけよう！
+                </p>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-yellow-300 mb-1">1. 真犯人はだれだ？</label>
+                        <select id="suspect-select" class="w-full bg-neutral-950 border-2 border-white rounded p-2 text-sm text-white">
+                            <option value="wife">黒田 麗子（婦人）</option>
+                            <option value="butler">田中（執事）</option>
+                            <option value="partner">佐藤 健二（会社経営者）</option>
+                            <option value="maid">美咲（メイド）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-yellow-300 mb-1">2. 決定的な証拠を突きつけろ！</label>
+                        <select id="evidence-select" class="w-full bg-neutral-950 border-2 border-white rounded p-2 text-sm text-white"></select>
+                    </div>
+                    <button onclick="submitAccusation()" class="w-full py-2.5 bg-amber-400 text-black font-bold text-sm rounded hover:bg-yellow-300 cursor-pointer">
+                        ▶ はんにん は おまえだ！！
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 6. エンディングモーダル ================= -->
+        <div id="ending-modal" class="hidden fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-3 overflow-hidden">
+            <div id="ending-spotlight" class="hidden ending-spotlight"></div>
+            <div id="ending-card" class="relative z-10 w-full max-w-md retro-box p-4 sm:p-5 text-center border-yellow-300 max-h-[92vh] overflow-y-auto shadow-[0_0_35px_rgba(250,204,21,0.35)]">
+                <div id="ending-icon" class="text-3xl mb-1">🏆</div>
+                <h2 id="ending-title" class="font-title text-2xl text-yellow-300 mb-1">じけん かいけつ！</h2>
+                <p id="ending-subtitle" class="text-xs text-sky-300 mb-2">TRUE END</p>
+
+                <!-- 探偵ランクバッジ（TRUE END時） -->
+                <div id="ending-rank-box" class="hidden mb-3 inline-block px-3 py-1 border-2 border-yellow-300 bg-gradient-to-r from-amber-950 via-yellow-900/70 to-amber-950 rounded text-xs text-yellow-200 font-bold"></div>
+
+                <!-- エンディングCG＆切り替えボタン -->
+                <div id="ending-cg-wrap" class="hidden mb-3">
+                    <canvas id="ending-canvas" width="160" height="104" class="w-full max-w-[310px] mx-auto border-2 border-yellow-200 pixel-art shadow-[0_0_18px_rgba(250,204,21,0.3)]"></canvas>
+                    <div class="flex justify-center gap-2 mt-2 text-[11px]">
+                        <button id="cg-btn-sunrise" onclick="switchEndingCG('sunrise')" class="px-2.5 py-1 border border-yellow-300 bg-yellow-300 text-black font-bold rounded cursor-pointer">
+                            朝焼けの記念CG
+                        </button>
+                        <button id="cg-btn-duel" onclick="switchEndingCG('duel')" class="px-2.5 py-1 border border-sky-400 bg-slate-900 text-sky-200 rounded cursor-pointer">
+                            決着の対決CG
+                        </button>
+                    </div>
+                </div>
+
+                <p id="ending-text" class="text-xs sm:text-sm text-left leading-relaxed whitespace-pre-line border border-neutral-700 bg-neutral-950/90 p-3 mb-3 rounded"></p>
+
+                <!-- 豪華エンドロール（TRUE END時） -->
+                <div id="ending-credits-box" class="hidden mb-4 border-2 border-amber-400/70 bg-black rounded h-28 overflow-hidden relative px-3">
+                    <div class="credits-track text-center text-xs leading-relaxed space-y-2 py-2">
+                        <p class="text-yellow-300 font-bold">★ THE END — FIN ★</p>
+                        <p class="text-sky-300">洋館ミステリー案内<br>山ちゃん殺人事件</p>
+                        <p class="text-neutral-300">原作・プロデュース<br><span class="text-yellow-200 font-bold">Yasuhiro Suzuki</span></p>
+                        <p class="text-neutral-300">AIパートナー・共同開発<br><span class="text-sky-300 font-bold">Gemini</span></p>
+                        <p class="text-neutral-300">出演<br>山ちゃん / 黒田 麗子 / 田中 / 佐藤 健二 / 美咲 / 鬼瓦 警部</p>
+                        <p class="text-amber-300 font-bold">THANK YOU FOR PLAYING!</p>
+                        <p class="text-neutral-400">© 2027 Yasuhiro Suzuki × Gemini</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <button id="retry-btn" onclick="retryFromBadEnd()" class="hidden w-full py-2.5 bg-sky-400 text-black font-bold cursor-pointer hover:bg-sky-300 rounded">
+                        そうさ に もどる（やりなおす）
+                    </button>
+                    <button onclick="restartGame()" class="w-full py-2.5 bg-white text-black font-bold cursor-pointer hover:bg-yellow-300 rounded">
+                        タイトルへ もどる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. ファミコン実解像度（160×112）完全ピクセル描画エンジン
+              アンチエイリアスなし＋網掛けディザリング＋自動1px黒輪郭線
+           ========================================================================= */
+        const HEX_CACHE = {};
+        function hexToRgb(hex) {
+            if (HEX_CACHE[hex]) return HEX_CACHE[hex];
+            const h = hex.replace('#', '');
+            const r = parseInt(h.slice(0, 2), 16);
+            const g = parseInt(h.slice(2, 4), 16);
+            const b = parseInt(h.slice(4, 6), 16);
+            HEX_CACHE[hex] = [r, g, b];
+            return HEX_CACHE[hex];
+        }
+
+        class PixelCanvas {
+            constructor(w, h) {
+                this.w = w;
+                this.h = h;
+                this.data = new Uint8ClampedArray(w * h * 4);
+            }
+            px(x, y, hex) {
+                const ix = x | 0, iy = y | 0;
+                if (ix < 0 || ix >= this.w || iy < 0 || iy >= this.h) return;
+                const [r, g, b] = hexToRgb(hex);
+                const idx = (iy * this.w + ix) * 4;
+                this.data[idx] = r;
+                this.data[idx + 1] = g;
+                this.data[idx + 2] = b;
+                this.data[idx + 3] = 255;
+            }
+            pickPattern(x, y, c1, c2, pat) {
+                if (!c2 || !pat) return c1;
+                if (pat === 'check') return ((x + y) & 1) === 0 ? c1 : c2;
+                if (pat === 'hstripe') return (y & 1) === 0 ? c1 : c2;
+                if (pat === 'vstripe') return (x & 1) === 0 ? c1 : c2;
+                if (pat === 'vstripe3') return (x % 3) === 0 ? c2 : c1;
+                if (pat === 'brick') {
+                    if (y % 6 === 0) return c2;
+                    const offset = (Math.floor(y / 6) & 1) ? 6 : 0;
+                    if ((x + offset) % 12 === 0) return c2;
+                    return c1;
+                }
+                if (pat === 'tile') {
+                    if (x % 8 === 0 || y % 8 === 0) return c2;
+                    return c1;
+                }
+                if (pat === 'diag') return ((x + y) % 4 === 0) ? c2 : c1;
+                return c1;
+            }
+            rect(x, y, w, h, c1, c2 = null, pat = null) {
+                const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0);
+                const x1 = Math.min(this.w, (x + w) | 0), y1 = Math.min(this.h, (y + h) | 0);
+                for (let py = y0; py < y1; py++) {
+                    for (let px = x0; px < x1; px++) {
+                        this.px(px, py, this.pickPattern(px, py, c1, c2, pat));
+                    }
+                }
+            }
+            box(x, y, w, h, col) {
+                this.rect(x, y, w, 1, col);
+                this.rect(x, y + h - 1, w, 1, col);
+                this.rect(x, y, 1, h, col);
+                this.rect(x + w - 1, y, 1, h, col);
+            }
+            line(x0, y0, x1, y1, col) {
+                x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+                const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+                const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+                let err = dx - dy;
+                while (true) {
+                    this.px(x0, y0, col);
+                    if (x0 === x1 && y0 === y1) break;
+                    const e2 = 2 * err;
+                    if (e2 > -dy) { err -= dy; x0 += sx; }
+                    if (e2 < dx) { err += dx; y0 += sy; }
+                }
+            }
+            ellipse(cx, cy, rx, ry, c1, c2 = null, pat = null) {
+                const x0 = Math.max(0, Math.floor(cx - rx));
+                const x1 = Math.min(this.w - 1, Math.ceil(cx + rx));
+                const y0 = Math.max(0, Math.floor(cy - ry));
+                const y1 = Math.min(this.h - 1, Math.ceil(cy + ry));
+                for (let py = y0; py <= y1; py++) {
+                    for (let px = x0; px <= x1; px++) {
+                        const nx = (px - cx) / rx, ny = (py - cy) / ry;
+                        if (nx * nx + ny * ny <= 1.0) {
+                            this.px(px, py, this.pickPattern(px, py, c1, c2, pat));
+                        }
+                    }
+                }
+            }
+            poly(pts, c1, c2 = null, pat = null) {
+                let minY = this.h, maxY = 0;
+                for (const p of pts) {
+                    if (p[1] < minY) minY = p[1];
+                    if (p[1] > maxY) maxY = p[1];
+                }
+                minY = Math.max(0, Math.floor(minY));
+                maxY = Math.min(this.h - 1, Math.ceil(maxY));
+                for (let y = minY; y <= maxY; y++) {
+                    const nodes = [];
+                    let j = pts.length - 1;
+                    for (let i = 0; i < pts.length; i++) {
+                        const yi = pts[i][1], yj = pts[j][1];
+                        const xi = pts[i][0], xj = pts[j][0];
+                        if ((yi < y && yj >= y) || (yj < y && yi >= y)) {
+                            nodes.push(xi + ((y - yi) / (yj - yi)) * (xj - xi));
+                        }
+                        j = i;
+                    }
+                    nodes.sort((a, b) => a - b);
+                    for (let i = 0; i < nodes.length - 1; i += 2) {
+                        const xs = Math.max(0, Math.ceil(nodes[i]));
+                        const xe = Math.min(this.w - 1, Math.floor(nodes[i + 1]));
+                        for (let x = xs; x <= xe; x++) {
+                            this.px(x, y, this.pickPattern(x, y, c1, c2, pat));
+                        }
+                    }
+                }
+            }
+            // 非透明ピクセルの周囲に1pxの黒い輪郭線を自動描画（ファミコンADVのキモ）
+            outline(hex = '#080808') {
+                const copy = new Uint8ClampedArray(this.data);
+                const [r, g, b] = hexToRgb(hex);
+                for (let y = 0; y < this.h; y++) {
+                    for (let x = 0; x < this.w; x++) {
+                        const idx = (y * this.w + x) * 4;
+                        if (copy[idx + 3] === 0) {
+                            const hasNeighbor =
+                                (x > 0 && copy[(y * this.w + x - 1) * 4 + 3] > 0) ||
+                                (x < this.w - 1 && copy[(y * this.w + x + 1) * 4 + 3] > 0) ||
+                                (y > 0 && copy[((y - 1) * this.w + x) * 4 + 3] > 0) ||
+                                (y < this.h - 1 && copy[((y + 1) * this.w + x) * 4 + 3] > 0);
+                            if (hasNeighbor) {
+                                this.data[idx] = r;
+                                this.data[idx + 1] = g;
+                                this.data[idx + 2] = b;
+                                this.data[idx + 3] = 255;
+                            }
+                        }
+                    }
+                }
+            }
+            blit(target, dx, dy) {
+                for (let y = 0; y < this.h; y++) {
+                    const ty = (dy + y) | 0;
+                    if (ty < 0 || ty >= target.h) continue;
+                    for (let x = 0; x < this.w; x++) {
+                        const tx = (dx + x) | 0;
+                        if (tx < 0 || tx >= target.w) continue;
+                        const si = (y * this.w + x) * 4;
+                        if (this.data[si + 3] > 0) {
+                            const ti = (ty * target.w + tx) * 4;
+                            target.data[ti] = this.data[si];
+                            target.data[ti + 1] = this.data[si + 1];
+                            target.data[ti + 2] = this.data[si + 2];
+                            target.data[ti + 3] = 255;
+                        }
+                    }
+                }
+            }
+            flush(canvas) {
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = false;
+                const img = new ImageData(this.data, this.w, this.h);
+                ctx.putImageData(img, 0, 0);
+            }
+        }
+
+        /* =========================================================================
+           2. キャラクター・ファミコン風アニメ調ピクセルポートレート（72×86）
+           ========================================================================= */
+        const CHAR_CACHE = {};
+        function getCharSprite(id) {
+            if (CHAR_CACHE[id]) return CHAR_CACHE[id];
+            const s = new PixelCanvas(72, 86);
+
+            if (id === 'yamachan') {
+                // 被害者・山ちゃん（パンチパーマ風もこもこ黒髪・太眉・ニッコリ目・大きな赤い口・青シャツ）
+                s.poly([[20, 68], [52, 68], [62, 85], [10, 85]], '#1d4ed8', '#1e3a8a', 'check');
+                s.poly([[30, 67], [42, 67], [36, 78]], '#f8fafc');
+                s.rect(32, 62, 8, 8, '#f4a261');
+                // もこもこ黒髪（パンチパーマ）
+                const curls = [
+                    [20, 22, 7], [27, 15, 8], [36, 13, 9], [45, 15, 8], [52, 22, 7],
+                    [16, 31, 6], [56, 31, 6], [17, 40, 5], [55, 40, 5]
+                ];
+                curls.forEach(([cx, cy, r]) => s.ellipse(cx, cy, r, r, '#1e1b18'));
+                // 髪ハイライト
+                s.rect(28, 12, 5, 2, '#52525b');
+                s.rect(40, 12, 5, 2, '#52525b');
+                // 耳
+                s.ellipse(16, 44, 4, 6, '#f4a261');
+                s.ellipse(56, 44, 4, 6, '#f4a261');
+                s.px(16, 44, '#c2713a');
+                s.px(56, 44, '#c2713a');
+                // 顔（富士額）
+                s.ellipse(36, 44, 18, 21, '#f4a261');
+                s.ellipse(27, 29, 7, 5, '#f4a261');
+                s.ellipse(45, 29, 7, 5, '#f4a261');
+                s.ellipse(36, 25, 5, 4, '#1e1b18');
+                // 太い眉毛
+                s.rect(22, 33, 10, 3, '#18181b');
+                s.rect(40, 33, 10, 3, '#18181b');
+                // ニッコリ閉じた目
+                s.line(23, 41, 27, 38, '#18181b');
+                s.line(27, 38, 31, 41, '#18181b');
+                s.line(41, 41, 45, 38, '#18181b');
+                s.line(45, 38, 49, 41, '#18181b');
+                // 鼻
+                s.rect(33, 44, 6, 3, '#d97742');
+                s.px(34, 46, '#18181b');
+                s.px(38, 46, '#18181b');
+                // 大きな赤い笑顔の口
+                s.poly([[24, 50], [48, 50], [45, 60], [36, 62], [27, 60]], '#dc2626');
+                s.rect(25, 50, 22, 2, '#991b1b');
+                s.outline('#080808');
+            } else if (id === 'wife') {
+                // 黒田麗子（深紅ドレス・パールネックレス・ウェーブダークブラウンヘア・美人の瞳）
+                // 後ろ髪
+                s.ellipse(36, 40, 22, 28, '#3f2218');
+                s.poly([[14, 34], [58, 34], [60, 74], [12, 74]], '#3f2218', '#29150e', 'vstripe');
+                // 肩・首・深紅ノースリーブドレス
+                s.poly([[14, 66], [58, 66], [64, 85], [8, 85]], '#fce0c8');
+                s.poly([[18, 66], [30, 66], [36, 78], [42, 66], [54, 66], [60, 85], [12, 85]], '#9f1239', '#7f1d1d', 'check');
+                s.poly([[24, 70], [36, 80], [48, 70], [50, 85], [22, 85]], '#be123c');
+                s.rect(31, 56, 10, 12, '#f5cfa8');
+                // パールネックレス
+                for (let px = 27; px <= 45; px += 3) {
+                    const py = 68 + Math.round(Math.cos((px - 36) / 9) * 3);
+                    s.rect(px, py, 2, 2, '#f8fafc');
+                }
+                // パールイヤリング
+                s.rect(19, 49, 2, 3, '#f8fafc');
+                s.rect(51, 49, 2, 3, '#f8fafc');
+                // 顔
+                s.ellipse(36, 41, 14, 17, '#fce0c8');
+                s.ellipse(36, 49, 12, 10, '#fce0c8');
+                // 頬のチーク
+                s.rect(24, 46, 4, 2, '#fda4af');
+                s.rect(44, 46, 4, 2, '#fda4af');
+                // 前髪
+                s.poly([[20, 22], [52, 22], [54, 38], [47, 29], [38, 34], [28, 28], [18, 39]], '#3f2218');
+                s.line(25, 24, 34, 21, '#78442f');
+                s.line(40, 21, 48, 25, '#78442f');
+                // アニメ調の目（キャッチライト入り）
+                s.rect(25, 36, 7, 1, '#29150e');
+                s.rect(40, 36, 7, 1, '#29150e');
+                s.rect(25, 39, 7, 5, '#ffffff');
+                s.rect(40, 39, 7, 5, '#ffffff');
+                s.rect(27, 39, 4, 5, '#1e1b18');
+                s.rect(41, 39, 4, 5, '#1e1b18');
+                s.px(28, 40, '#ffffff');
+                s.px(42, 40, '#ffffff');
+                s.rect(24, 38, 8, 1, '#080808');
+                s.rect(40, 38, 8, 1, '#080808');
+                // 鼻と口紅
+                s.px(36, 46, '#d49a74');
+                s.rect(32, 51, 8, 2, '#e11d48');
+                s.rect(34, 52, 4, 1, '#fb7185');
+                s.outline('#080808');
+            } else if (id === 'butler') {
+                // 執事・田中（センターパート黒髪・黒スーツ・グレーベスト・黒ネクタイ・白チーフ・白手袋）
+                s.poly([[10, 64], [62, 64], [68, 85], [4, 85]], '#18181b');
+                // グレーベスト＆白シャツ＆黒ネクタイ
+                s.poly([[27, 62], [45, 62], [44, 85], [28, 85]], '#52525b', '#3f3f46', 'check');
+                s.poly([[30, 60], [42, 60], [36, 73]], '#f8fafc');
+                s.poly([[34, 62], [38, 62], [39, 80], [33, 80]], '#09090b');
+                // 白ポケットチーフ
+                s.rect(48, 72, 7, 3, '#f8fafc');
+                // 組んだ白い手袋
+                s.ellipse(36, 82, 13, 5, '#f8fafc', '#cbd5e1', 'check');
+                // 首
+                s.rect(31, 56, 10, 7, '#f1c9a5');
+                // 顔（シャープな輪郭）
+                s.ellipse(36, 40, 14, 17, '#f5d2b2');
+                s.poly([[23, 44], [49, 44], [44, 56], [36, 59], [28, 56]], '#f5d2b2');
+                // 耳
+                s.rect(20, 39, 3, 7, '#e5b892');
+                s.rect(49, 39, 3, 7, '#e5b892');
+                // センターパート黒髪
+                s.ellipse(36, 25, 17, 13, '#111114');
+                s.poly([[19, 25], [26, 25], [23, 40], [19, 38]], '#111114');
+                s.poly([[46, 25], [53, 25], [53, 38], [49, 40]], '#111114');
+                s.poly([[33, 21], [39, 21], [36, 29]], '#f5d2b2');
+                s.line(25, 18, 32, 16, '#3f3f46');
+                s.line(40, 16, 47, 18, '#3f3f46');
+                // 鋭い眉と瞳
+                s.line(24, 36, 32, 37, '#09090b');
+                s.line(40, 37, 48, 36, '#09090b');
+                s.rect(25, 39, 7, 4, '#ffffff');
+                s.rect(40, 39, 7, 4, '#ffffff');
+                s.rect(27, 39, 3, 4, '#09090b');
+                s.rect(42, 39, 3, 4, '#09090b');
+                s.px(28, 40, '#ffffff');
+                s.px(43, 40, '#ffffff');
+                // 鼻と引き締まった口
+                s.line(36, 43, 35, 48, '#c8966e');
+                s.rect(32, 52, 8, 1, '#7c4a32');
+                s.outline('#080808');
+            } else if (id === 'partner') {
+                // 会社経営者・佐藤健二（白髪混じりオールバック・ストライプ紺スーツ・高級腕時計）
+                s.poly([[8, 63], [64, 63], [70, 85], [2, 85]], '#1e293b', '#334155', 'vstripe3');
+                // シャツと柄ネクタイ
+                s.poly([[29, 61], [43, 61], [36, 76]], '#f8fafc');
+                s.poly([[34, 63], [38, 63], [39, 80], [33, 80]], '#3b82f6', '#1e3a8a', 'check');
+                // 白チーフ＆組んだ腕の腕時計
+                s.rect(49, 71, 6, 3, '#f8fafc');
+                s.rect(44, 79, 8, 5, '#111827');
+                s.rect(46, 80, 4, 3, '#94a3b8');
+                // 首と渋い顔立ち
+                s.rect(31, 56, 10, 7, '#e2b086');
+                s.ellipse(36, 40, 15, 17, '#e8ba92');
+                s.poly([[22, 44], [50, 44], [46, 56], [36, 59], [26, 56]], '#e8ba92');
+                // 耳
+                s.rect(19, 39, 3, 7, '#d4a074');
+                s.rect(50, 39, 3, 7, '#d4a074');
+                // オールバック＆こめかみの白髪メッシュ
+                s.ellipse(36, 23, 17, 11, '#1e293b');
+                s.rect(20, 29, 3, 9, '#94a3b8');
+                s.rect(49, 29, 3, 9, '#94a3b8');
+                s.line(25, 17, 46, 17, '#475569');
+                // 濃い眉と目元
+                s.rect(24, 35, 8, 2, '#1e293b');
+                s.rect(40, 35, 8, 2, '#1e293b');
+                s.rect(25, 39, 7, 4, '#ffffff');
+                s.rect(40, 39, 7, 4, '#ffffff');
+                s.rect(27, 39, 3, 4, '#0f172a');
+                s.rect(42, 39, 3, 4, '#0f172a');
+                s.px(28, 40, '#ffffff');
+                s.px(43, 40, '#ffffff');
+                // ほうれい線＆自信ありげな口
+                s.line(28, 48, 27, 52, '#c69268');
+                s.line(44, 48, 45, 52, '#c69268');
+                s.line(36, 42, 36, 47, '#b8825a');
+                s.rect(31, 52, 10, 2, '#8c5338');
+                s.outline('#080808');
+            } else if (id === 'maid') {
+                // メイド・美咲（栗色ボブ・白いカチューシャ・黒メイド服＆白エプロン）
+                s.ellipse(36, 38, 19, 22, '#5c3a21');
+                s.poly([[17, 36], [55, 36], [57, 62], [15, 62]], '#5c3a21', '#422816', 'vstripe');
+                // メイド服＆白エプロン＆フリル
+                s.poly([[15, 65], [57, 65], [63, 85], [9, 85]], '#18181b');
+                s.poly([[24, 65], [48, 65], [51, 85], [21, 85]], '#f8fafc');
+                s.poly([[31, 66], [41, 66], [36, 73]], '#38bdf8');
+                // カチューシャ
+                s.ellipse(36, 20, 14, 4, '#f8fafc');
+                s.rect(24, 21, 24, 4, '#5c3a21');
+                // 首と顔
+                s.rect(32, 56, 8, 9, '#f7d5b8');
+                s.ellipse(36, 41, 13, 16, '#fde2cc');
+                s.rect(25, 47, 4, 2, '#fda4af');
+                s.rect(43, 47, 4, 2, '#fda4af');
+                // 前髪
+                s.poly([[21, 24], [51, 24], [51, 35], [44, 30], [36, 34], [28, 30], [21, 35]], '#5c3a21');
+                s.line(27, 25, 45, 25, '#8c5a36');
+                // 大きめの瞳（『偽りの黒真珠』カナ風）
+                s.rect(25, 36, 6, 1, '#422816');
+                s.rect(41, 36, 6, 1, '#422816');
+                s.rect(25, 39, 7, 6, '#ffffff');
+                s.rect(40, 39, 7, 6, '#ffffff');
+                s.rect(26, 39, 5, 6, '#27170d');
+                s.rect(41, 39, 5, 6, '#27170d');
+                s.rect(27, 40, 2, 2, '#ffffff');
+                s.rect(42, 40, 2, 2, '#ffffff');
+                s.px(36, 46, '#d49a74');
+                s.rect(33, 51, 6, 2, '#fb7185');
+                s.outline('#080808');
+            } else if (id === 'detective') {
+                // 鬼瓦警部（トレンチコート・青いスーツ＆ネクタイ・頼れる相棒刑事）
+                s.poly([[9, 64], [63, 64], [69, 85], [3, 85]], '#b48a5a', '#967044', 'check');
+                s.poly([[24, 63], [48, 63], [45, 85], [27, 85]], '#1d4ed8');
+                s.poly([[30, 61], [42, 61], [36, 74]], '#f8fafc');
+                s.poly([[34, 63], [38, 63], [39, 81], [33, 81]], '#f59e0b');
+                // 首と顔
+                s.rect(31, 56, 10, 7, '#f2c49b');
+                s.ellipse(36, 40, 14, 17, '#f7cda6');
+                s.rect(20, 39, 3, 7, '#e2b086');
+                s.rect(49, 39, 3, 7, '#e2b086');
+                // 短髪ツンツン黒髪
+                s.ellipse(36, 24, 17, 12, '#18181b');
+                s.poly([[19, 26], [53, 26], [50, 34], [43, 29], [36, 33], [29, 28], [22, 34]], '#18181b');
+                s.line(26, 18, 34, 16, '#52525b');
+                // キリッとした目と眉
+                s.rect(24, 35, 8, 2, '#18181b');
+                s.rect(40, 35, 8, 2, '#18181b');
+                s.rect(25, 39, 7, 5, '#ffffff');
+                s.rect(40, 39, 7, 5, '#ffffff');
+                s.rect(27, 39, 4, 5, '#09090b');
+                s.rect(41, 39, 4, 5, '#09090b');
+                s.px(28, 40, '#ffffff');
+                s.px(42, 40, '#ffffff');
+                s.line(36, 43, 35, 47, '#c89268');
+                s.rect(32, 51, 8, 2, '#9a5b3c');
+                s.outline('#080808');
+            } else if (id === 'corpse') {
+                // 事件現場の遺体イメージ（血だまり＋倒れた山ちゃんのシルエット＋立ち入り禁止風演出）
+                s.ellipse(36, 56, 26, 14, '#b91c1c', '#7f1d1d', 'check');
+                s.ellipse(42, 58, 18, 10, '#dc2626');
+                // 倒れた人物（青いシャツ・黒髪）
+                s.poly([[20, 44], [46, 50], [54, 62], [38, 66], [16, 54]], '#1e3a8a', '#1d4ed8', 'check');
+                s.ellipse(22, 44, 9, 8, '#18181b');
+                s.ellipse(23, 46, 6, 5, '#f4a261');
+                s.px(21, 45, '#18181b');
+                s.px(25, 45, '#18181b');
+                // チョークの白い現場枠ライン風
+                s.outline('#f8fafc');
+            }
+
+            CHAR_CACHE[id] = s;
+            return s;
+        }
+
+        /* =========================================================================
+           3. 全8エリア・ファミコン風ディザリング背景（160×112）
+           ========================================================================= */
+        function drawRoomBackground(p, roomId) {
+            if (roomId === 'study') {
+                // 書斎（事件現場）：重厚な本棚・嵐の窓・マホガニー机・こぼれた紅茶
+                p.rect(0, 0, 160, 74, '#3b2416', '#2a180e', 'vstripe');
+                p.rect(0, 74, 160, 38, '#4a2c1a', '#361e10', 'hstripe');
+                // 本棚
+                p.rect(6, 8, 54, 64, '#24140a');
+                p.box(6, 8, 54, 64, '#5c3822');
+                const bookCols = ['#b91c1c', '#1d4ed8', '#15803d', '#b45309', '#6d28d9'];
+                for (let row = 0; row < 4; row++) {
+                    const y = 12 + row * 15;
+                    p.rect(8, y + 11, 50, 2, '#5c3822');
+                    for (let bx = 9; bx < 56; bx += 5) {
+                        p.rect(bx, y + (bx % 3), 4, 11 - (bx % 3), bookCols[(bx + row) % bookCols.length]);
+                    }
+                }
+                // 嵐の窓
+                p.rect(68, 10, 42, 46, '#0f172a', '#1e293b', 'check');
+                p.box(68, 10, 42, 46, '#784a2a');
+                p.rect(88, 10, 2, 46, '#784a2a');
+                p.rect(68, 32, 42, 2, '#784a2a');
+                // 雨粒と稲光
+                p.line(76, 14, 72, 28, '#38bdf8');
+                p.line(98, 16, 94, 30, '#38bdf8');
+                p.line(82, 36, 78, 50, '#38bdf8');
+                // 壁の絵画＆天井の通気口
+                p.rect(118, 16, 32, 26, '#5c3822');
+                p.rect(121, 19, 26, 20, '#1e3a8a', '#3b82f6', 'check');
+                p.rect(74, 2, 28, 6, '#334155', '#0f172a', 'vstripe');
+                // 重厚な机と割れたカップ・赤い痕跡
+                p.rect(10, 66, 96, 32, '#5a3218', '#422310', 'check');
+                p.box(10, 66, 96, 32, '#1f1008');
+                p.rect(18, 70, 22, 10, '#f8fafc');
+                p.ellipse(54, 74, 9, 4, '#7f1d1d', '#991b1b', 'check');
+                p.rect(62, 68, 6, 5, '#e2e8f0');
+                // ランプ
+                p.rect(24, 52, 10, 8, '#15803d', '#22c55e', 'check');
+                p.rect(28, 60, 2, 8, '#d97706');
+            } else if (roomId === 'living') {
+                // リビング：暖炉・シャンデリア・赤いソファ・豪華な絵画
+                p.rect(0, 0, 160, 72, '#573626', '#42261a', 'vstripe3');
+                p.rect(0, 72, 160, 40, '#7f1d1d', '#5c1414', 'check');
+                // 暖炉と燃える炎
+                p.rect(10, 28, 48, 46, '#d6d3d1', '#a8a29e', 'brick');
+                p.box(10, 28, 48, 46, '#44403c');
+                p.rect(20, 44, 28, 28, '#1c1917');
+                p.poly([[24, 70], [30, 52], [35, 62], [40, 50], [44, 70]], '#f97316', '#facc15', 'check');
+                // 額縁の絵画
+                p.rect(18, 6, 32, 18, '#b45309');
+                p.rect(21, 9, 26, 12, '#0284c7', '#38bdf8', 'check');
+                // シャンデリア
+                p.rect(86, 0, 2, 12, '#eab308');
+                p.rect(72, 12, 30, 4, '#eab308');
+                p.rect(74, 8, 3, 4, '#fef08a');
+                p.rect(86, 8, 3, 4, '#fef08a');
+                p.rect(98, 8, 3, 4, '#fef08a');
+                // 高級ソファとティーテーブル
+                p.rect(64, 54, 62, 26, '#991b1b', '#7f1d1d', 'check');
+                p.box(64, 54, 62, 26, '#450a0a');
+                p.rect(52, 82, 58, 16, '#5a3218');
+                p.box(52, 82, 58, 16, '#271206');
+                p.rect(64, 78, 8, 6, '#e2e8f0');
+                p.rect(78, 80, 6, 4, '#f8fafc');
+            } else if (roomId === 'kitchen') {
+                // キッチン：市松タイル・食器棚・シンク・割れた皿の破片
+                p.rect(0, 0, 160, 66, '#cbd5e1', '#94a3b8', 'tile');
+                p.rect(0, 66, 160, 46, '#e2e8f0', '#475569', 'check');
+                // 吊り戸棚＆ワイングラス
+                p.rect(8, 6, 84, 24, '#78350f', '#451a03', 'vstripe');
+                p.box(8, 6, 84, 24, '#1c1917');
+                p.rect(14, 10, 22, 16, '#0f172a');
+                p.rect(42, 10, 22, 16, '#0f172a');
+                for (let gx = 16; gx < 34; gx += 6) p.rect(gx, 16, 4, 8, '#38bdf8');
+                for (let gx = 44; gx < 62; gx += 6) p.rect(gx, 16, 4, 8, '#4ade80');
+                // カウンター＆ステンレスシンク
+                p.rect(4, 46, 98, 28, '#94a3b8', '#64748b', 'hstripe');
+                p.box(4, 46, 98, 28, '#1e293b');
+                p.rect(12, 48, 34, 10, '#cbd5e1');
+                p.rect(26, 38, 4, 10, '#e2e8f0');
+                // ティーポット＆コンロ
+                p.ellipse(66, 44, 7, 5, '#e2e8f0');
+                p.rect(80, 42, 14, 6, '#334155');
+                // 床に散らばった割れた白い皿
+                p.poly([[26, 88], [34, 84], [38, 92], [28, 95]], '#ffffff');
+                p.poly([[42, 92], [50, 88], [48, 98]], '#e2e8f0');
+                p.px(39, 97, '#ffffff');
+                p.px(54, 93, '#ffffff');
+            } else if (roomId === 'entrance') {
+                // 玄関ホール：赤い大階段・重厚な両開き扉・傘立て・泥の足跡
+                p.rect(0, 0, 160, 70, '#44403c', '#292524', 'brick');
+                p.rect(0, 70, 160, 42, '#d6d3d1', '#a8a29e', 'tile');
+                // 巨大な玄関扉
+                p.rect(16, 14, 52, 56, '#451a03', '#290f02', 'vstripe');
+                p.box(16, 14, 52, 56, '#78350f');
+                p.rect(41, 14, 2, 56, '#1c1917');
+                p.rect(36, 42, 3, 4, '#facc15');
+                p.rect(45, 42, 3, 4, '#facc15');
+                // 赤い絨毯の階段
+                p.poly([[76, 12], [116, 12], [124, 72], [68, 72]], '#991b1b', '#7f1d1d', 'hstripe');
+                for (let sy = 18; sy < 70; sy += 8) {
+                    p.rect(72, sy, 48, 2, '#facc15');
+                }
+                // 防犯パネル＆泥の足跡
+                p.rect(4, 34, 10, 14, '#1e293b');
+                p.rect(6, 37, 6, 4, '#ef4444');
+                p.ellipse(36, 86, 5, 3, '#573626');
+                p.ellipse(48, 92, 5, 3, '#573626');
+                p.ellipse(60, 84, 5, 3, '#573626');
+            } else if (roomId === 'courtyard') {
+                // 中庭（参考写真ベース：石造りアーチ回廊・噴水・ピンクの紫陽花・夜の雨）
+                p.rect(0, 0, 160, 32, '#0f172a', '#1e293b', 'check');
+                // 石造り洋館アーチ回廊
+                p.rect(0, 22, 160, 48, '#d6d3d1', '#a8a29e', 'brick');
+                for (let ax = 12; ax <= 112; ax += 46) {
+                    p.rect(ax, 34, 30, 36, '#1c1917');
+                    p.ellipse(ax + 15, 36, 15, 10, '#1c1917');
+                    p.rect(ax + 4, 38, 22, 28, '#451a03', '#f59e0b', 'check');
+                }
+                // ランタンの明かり
+                p.rect(50, 38, 5, 7, '#facc15');
+                p.rect(96, 38, 5, 7, '#facc15');
+                // 石畳の床
+                p.rect(0, 70, 160, 42, '#64748b', '#475569', 'tile');
+                // 中央の噴水と池
+                p.ellipse(54, 86, 36, 12, '#0369a1', '#38bdf8', 'check');
+                p.ellipse(54, 84, 32, 9, '#0284c7');
+                p.rect(50, 62, 8, 22, '#e7e5e4');
+                p.ellipse(54, 70, 16, 4, '#d6d3d1');
+                p.ellipse(54, 62, 10, 3, '#e7e5e4');
+                p.line(54, 56, 46, 68, '#bae6fd');
+                p.line(54, 56, 62, 68, '#bae6fd');
+                // 左手前のピンクの紫陽花（毒瓶が隠されている茂み！）
+                p.ellipse(16, 98, 22, 14, '#14532d', '#166534', 'check');
+                [[8, 92], [16, 88], [24, 94], [12, 100], [22, 102]].forEach(([hx, hy]) => {
+                    p.ellipse(hx, hy, 5, 4, '#f472b6', '#fbcfe8', 'check');
+                });
+            } else if (roomId === 'bedroom') {
+                // 寝室（参考写真ベース：シャンデリア・花の絵画・ベージュのタフティングベッド・窓とカーテン）
+                p.rect(0, 0, 160, 74, '#a89278', '#8c765e', 'check');
+                p.rect(0, 74, 160, 38, '#5a3218', '#3e210e', 'hstripe');
+                // 左の窓とカーテン
+                p.rect(4, 12, 30, 56, '#1e293b', '#334155', 'check');
+                p.rect(22, 12, 16, 58, '#78614a', '#5c4936', 'vstripe');
+                // シャンデリア
+                p.rect(74, 0, 2, 10, '#facc15');
+                p.rect(60, 10, 30, 5, '#eab308', '#fef08a', 'check');
+                // 額縁の花の絵画（裏に隠し金庫！）
+                p.rect(58, 20, 44, 24, '#b45309');
+                p.rect(61, 23, 38, 18, '#1e293b');
+                p.ellipse(80, 32, 11, 6, '#f43f5e', '#fef08a', 'check');
+                p.ellipse(74, 34, 6, 4, '#22c55e');
+                // タフティングベッド
+                p.rect(48, 48, 66, 26, '#d6c3a8', '#b8a286', 'check');
+                p.box(48, 48, 66, 26, '#5c4936');
+                p.rect(44, 66, 74, 26, '#f8fafc', '#e2e8f0', 'hstripe');
+                p.rect(44, 78, 74, 10, '#78614a', '#5c4936', 'check');
+                // サイドランプ＆アームチェア
+                p.rect(38, 52, 8, 8, '#fef08a');
+                p.rect(10, 68, 24, 24, '#a89278', '#78614a', 'check');
+            } else if (roomId === 'basement') {
+                // 地下室（ワイン蔵）：石壁・ワイン樽・秘密の防犯モニター
+                p.rect(0, 0, 160, 74, '#27272a', '#18181b', 'brick');
+                p.rect(0, 74, 160, 38, '#3f3f46', '#27272a', 'tile');
+                // ワインラックと樽
+                p.rect(8, 16, 46, 56, '#451a03', '#290f02', 'tile');
+                for (let wy = 20; wy < 66; wy += 10) {
+                    for (let wx = 12; wx < 50; wx += 8) {
+                        p.ellipse(wx + 2, wy + 2, 2, 2, '#991b1b');
+                    }
+                }
+                p.ellipse(74, 56, 14, 18, '#78350f', '#451a03', 'vstripe');
+                p.rect(60, 48, 28, 3, '#52525b');
+                p.rect(60, 62, 28, 3, '#52525b');
+                // 隠し防犯カメラモニター台
+                p.rect(96, 36, 40, 26, '#1e293b');
+                p.rect(100, 40, 32, 18, '#064e3b', '#10b981', 'check');
+                p.rect(104, 44, 10, 10, '#34d399');
+                p.rect(94, 62, 44, 18, '#334155');
+            } else if (roomId === 'rooftop') {
+                // 屋上（嵐のテラス）：稲光・手すり・書斎へ通じる通気口・釣り糸
+                p.rect(0, 0, 160, 64, '#090d1e', '#1e293b', 'check');
+                // 満月と雲
+                p.ellipse(26, 20, 10, 10, '#fef08a', '#facc15', 'check');
+                p.ellipse(40, 24, 18, 6, '#334155', '#1e293b', 'check');
+                p.ellipse(116, 18, 24, 7, '#334155', '#1e293b', 'check');
+                // 稲妻
+                p.line(82, 4, 74, 24, '#e0f2fe');
+                p.line(74, 24, 84, 26, '#e0f2fe');
+                p.line(84, 26, 72, 48, '#bae6fd');
+                // 屋上の石手すり
+                p.rect(0, 56, 160, 6, '#64748b');
+                for (let rx = 8; rx < 160; rx += 14) {
+                    p.rect(rx, 62, 5, 16, '#475569');
+                }
+                // 濡れた屋上床
+                p.rect(0, 72, 160, 40, '#334155', '#1e293b', 'check');
+                // 書斎直上の金属ダクト＆通気口（密室トリックの現場！）
+                p.rect(20, 52, 42, 34, '#64748b', '#475569', 'hstripe');
+                p.box(20, 52, 42, 34, '#0f172a');
+                p.rect(26, 58, 30, 18, '#0f172a', '#334155', 'hstripe');
+                // 引っかかった釣り糸と光る合鍵
+                p.line(40, 68, 56, 92, '#e0f2fe');
+                p.rect(54, 90, 8, 4, '#facc15');
+            }
+        }
+
+        // メインシーン描画（背景＋登場人物を右寄り前景に配置）
+        function renderScene(roomId, charIdOverride = null, flash = false) {
+            const canvas = document.getElementById('scene-canvas');
+            if (!canvas) return;
+            const p = new PixelCanvas(160, 112);
+            drawRoomBackground(p, roomId);
+            const charId = charIdOverride !== null ? charIdOverride : (ROOMS[roomId]?.char || null);
+            if (charId) {
+                const sp = getCharSprite(charId);
+                const xPos = (charId === 'corpse') ? 44 : 84;
+                const yPos = (charId === 'corpse') ? 22 : 26;
+                sp.blit(p, xPos, yPos);
+            }
+            p.flush(canvas);
+
+            if (flash) {
+                const wrap = document.getElementById('scene-wrap');
+                wrap.classList.remove('scene-flash');
+                void wrap.offsetWidth;
+                wrap.classList.add('scene-flash');
+            }
+        }
+
+        // タイトル画面 240×136 ファミコン風ドット絵キービジュアル
+        function renderTitleVisual() {
+            const canvas = document.getElementById('title-canvas');
+            if (!canvas) return;
+            const p = new PixelCanvas(240, 136);
+            // 夕焼け〜黄昏グラデーション（ディザリング）
+            p.rect(0, 0, 240, 24, '#1e1b4b', '#312e81', 'check');
+            p.rect(0, 24, 240, 22, '#312e81', '#7c2d12', 'check');
+            p.rect(0, 46, 240, 22, '#9a3412', '#ea580c', 'check');
+            p.rect(0, 68, 240, 20, '#f59e0b', '#fde047', 'check');
+            p.rect(0, 88, 240, 48, '#0f172a', '#1e293b', 'check');
+            // 大きな満月と遠景の洋館シルエット
+            p.ellipse(120, 44, 20, 20, '#fef08a', '#facc15', 'check');
+            p.poly([[74, 88], [74, 48], [92, 34], [110, 48], [130, 48], [148, 34], [166, 48], [166, 88]], '#111827');
+            p.rect(86, 56, 8, 12, '#facc15');
+            p.rect(116, 56, 8, 12, '#facc15');
+            p.rect(146, 56, 8, 12, '#ef4444');
+            // 登場人物4人集合（山ちゃんを中心に、麗子・田中・佐藤）
+            getCharSprite('wife').blit(p, 4, 52);
+            getCharSprite('partner').blit(p, 164, 52);
+            getCharSprite('butler').blit(p, 114, 54);
+            getCharSprite('yamachan').blit(p, 56, 50);
+            // 下部に「KEEP OUT」風の事件テープ演出
+            p.rect(0, 124, 240, 12, '#facc15', '#111827', 'diag');
+            p.rect(0, 124, 240, 1, '#000000');
+            p.flush(canvas);
+        }
+
+        // クライマックス用・青モノクローム網掛け対決CG（添付画像オマージュ）
+        function renderEndingCG() {
+            const canvas = document.getElementById('ending-canvas');
+            if (!canvas) return;
+            const p = new PixelCanvas(160, 104);
+            p.rect(0, 0, 160, 104, '#285078', '#142844', 'check');
+            p.ellipse(80, 52, 68, 44, '#3c70a4', '#285078', 'check');
+            const raw = new PixelCanvas(160, 104);
+            getCharSprite('detective').blit(raw, 12, 18);
+            getCharSprite('butler').blit(raw, 76, 18);
+            for (let y = 0; y < 104; y++) {
+                for (let x = 0; x < 160; x++) {
+                    const i = (y * 160 + x) * 4;
+                    if (raw.data[i + 3] > 0) {
+                        const lum = raw.data[i] * 0.3 + raw.data[i + 1] * 0.59 + raw.data[i + 2] * 0.11;
+                        let col = '#040810';
+                        if (lum > 180) col = '#88c8f8';
+                        else if (lum > 110) col = '#4888c0';
+                        else if (lum > 45) col = '#1c3c64';
+                        p.px(x, y, col);
+                    }
+                }
+            }
+            p.flush(canvas);
+        }
+
+        // 豪華TRUE END用・朝焼けの洋館＆空から見守る笑顔の山ちゃん記念CG
+        function renderGrandEndingCG() {
+            const canvas = document.getElementById('ending-canvas');
+            if (!canvas) return;
+            const p = new PixelCanvas(160, 104);
+            p.rect(0, 0, 160, 18, '#3878c8');
+            p.rect(0, 18, 160, 16, '#3878c8', '#78b8f0', 'check');
+            p.rect(0, 34, 160, 16, '#78b8f0', '#f8c888', 'check');
+            p.rect(0, 50, 160, 18, '#f8c888', '#f89058', 'check');
+            p.rect(0, 68, 160, 36, '#286838', '#184824', 'check');
+            p.ellipse(80, 62, 26, 18, '#fff8c8', '#f8e078', 'check');
+            p.ellipse(80, 64, 15, 11, '#ffffff');
+            p.ellipse(26, 22, 18, 5, '#fff8f0', '#78b8f0', 'check');
+            p.ellipse(134, 18, 20, 5, '#fff8f0', '#78b8f0', 'check');
+            p.poly([[0, 70], [34, 54], [74, 66], [116, 52], [160, 66], [160, 76], [0, 76]], '#2c5048');
+            // 空から微笑む山ちゃん（半透明ディザ合成）
+            const yama = getCharSprite('yamachan');
+            for (let y = 0; y < yama.h; y++) {
+                for (let x = 0; x < yama.w; x++) {
+                    const si = (y * yama.w + x) * 4;
+                    if (yama.data[si + 3] > 0 && ((x + y) & 1) === 0) {
+                        const tx = 44 + x, ty = 2 + y;
+                        if (tx >= 0 && tx < 160 && ty >= 0 && ty < 68) {
+                            const ti = (ty * 160 + tx) * 4;
+                            p.data[ti] = Math.min(255, yama.data[si] + 35);
+                            p.data[ti + 1] = Math.min(255, yama.data[si + 1] + 35);
+                            p.data[ti + 2] = Math.min(255, yama.data[si + 2] + 40);
+                            p.data[ti + 3] = 255;
+                        }
+                    }
+                }
+            }
+            getCharSprite('wife').blit(p, -12, 34);
+            getCharSprite('maid').blit(p, 26, 38);
+            getCharSprite('partner').blit(p, 64, 36);
+            getCharSprite('detective').blit(p, 102, 34);
+            [[16, 12], [142, 10], [42, 16], [120, 26], [80, 10]].forEach(([sx, sy]) => {
+                p.px(sx, sy, '#ffffff');
+                p.px(sx - 1, sy, '#fef08a');
+                p.px(sx + 1, sy, '#fef08a');
+                p.px(sx, sy - 1, '#fef08a');
+                p.px(sx, sy + 1, '#fef08a');
+            });
+            p.flush(canvas);
+        }
+
+        function switchEndingCG(mode) {
+            playSE('blip');
+            const bSun = document.getElementById('cg-btn-sunrise');
+            const bDuel = document.getElementById('cg-btn-duel');
+            if (mode === 'sunrise') {
+                renderGrandEndingCG();
+                bSun.className = 'px-2.5 py-1 border border-yellow-300 bg-yellow-300 text-black font-bold rounded cursor-pointer';
+                bDuel.className = 'px-2.5 py-1 border border-sky-400 bg-slate-900 text-sky-200 rounded cursor-pointer';
+            } else {
+                renderEndingCG();
+                bDuel.className = 'px-2.5 py-1 border border-yellow-300 bg-yellow-300 text-black font-bold rounded cursor-pointer';
+                bSun.className = 'px-2.5 py-1 border border-sky-400 bg-slate-900 text-sky-200 rounded cursor-pointer';
+            }
+        }
+
+        /* =========================================================================
+           4. ゲームデータ（全4章・8エリア・12証拠品・登場人物・尋問＆突きつけ）
+           ========================================================================= */
+        const CHARACTERS = [
+            { id: 'yamachan', name: '山ちゃん（被害者）', role: '霧雨館の当主・大資産家', desc: '豪快な笑顔がトレードマークの資産家。今夜、内側から施錠された書斎で遺体となって発見された。' },
+            { id: 'wife', name: '黒田 麗子（婦人）', role: '山ちゃんの妻', desc: '深紅のドレスを纏う美しい婦人。山ちゃんの莫大な遺産の相続をめぐり、周囲から疑惑の目を向けられている。' },
+            { id: 'butler', name: '田中（執事）', role: '屋敷の老練な執事', desc: '常に白い手袋をつけ礼儀正しい執事。21時10分に山ちゃんへ紅茶を運び、21時30分にキッチンで皿を割ったと主張。' },
+            { id: 'partner', name: '佐藤 健二（会社経営者）', role: '山ちゃんのビジネスパートナー', desc: 'ネイビースーツのやり手経営者。資金難に陥っており、今夜も山ちゃんへ借金の相談に来ていた。' },
+            { id: 'maid', name: '美咲（メイド）', role: '住み込みの若いメイド', desc: '屋敷の掃除や庭の手入れを担当。臆病だが観察眼が鋭く、事件当夜の屋敷の異変に気づいていた。' },
+            { id: 'detective', name: '鬼瓦 警部', role: '頼れる相棒刑事', desc: 'コマンド「よべ」でいつでも駆けつけてくれる刑事。捜査が行き詰まったらアドバイスを聞こう！' }
+        ];
+
+        const CLUES = {
+            stopped_watch: { name: 'とまった うでどけい', desc: '山ちゃんの腕時計。机に突っ伏した衝撃で「21時15分」ちょうどに針が止まっている。' },
+            poison_teacup: { name: 'どくいり こうちゃカップ', desc: '書斎の机の上のカップ。微かにアーモンド臭がする。21時10分に田中が運んだ紅茶だ。' },
+            torn_will: { name: 'やぶれた いごんしょ', desc: '書斎の床に落ちていた紙片。「本物の遺言書は寝室の花の絵画の裏に隠した」と走り書きがある。' },
+            broken_plate: { name: 'われた さらの かけら', desc: '21時30分に田中がキッチンで割った皿。だが不自然に真下へ叩きつけたような割れ方をしている。' },
+            torn_iou: { name: 'やぶれた しゃくようしょ', desc: '玄関のゴミ箱から発見。佐藤が山ちゃんから借りていた「5,000万円」の借用書だ。' },
+            poison_vial: { name: 'どくぶつの こびん', desc: '中庭のピンクの紫陽花の茂みから発見。青酸化合物のラベルが貼られ、わずかに指紋が拭き取られている。' },
+            yamachan_diary: { name: '山ちゃんの にっき', desc: '寝室の引き出しから発見。「最近、屋敷の名画が偽物にすり替わっている。執事の田中が怪しい…今夜問い詰める」' },
+            white_glove: { name: 'しろい てぶくろの きれはし', desc: '寝室の隠し金庫の蝶番に引っかかっていた白い布片。執事がつける高級な白手袋と同じ生地だ！' },
+            real_will: { name: 'ほんものの いごんしょ', desc: '寝室の花の絵画裏の金庫から発見。「麗子へ全財産を託す。田中へ…過ちがあるなら正直に話してほしい」' },
+            secret_ledger: { name: 'うらちょうぼ', desc: '【決定的証拠】地下室のワイン樽の裏から発見。田中が5年間で名画を闇売却し「3億円」を横領していた詳細記録！' },
+            camera_log: { name: 'ぼうはんカメラの きろく', desc: '【決定的証拠】地下室のモニター記録。21時28分に中庭へ出て紫陽花に毒瓶を捨てる執事・田中の姿が鮮明に映っている！' },
+            fishing_line: { name: 'つりいとと あいかぎ', desc: '【決定的証拠】屋上の書斎直上の通気口から発見。外から内鍵を閉める密室トリックの釣り糸と、執事管理の合鍵！' }
+        };
+
+        const DECISIVE_CLUES = ['secret_ledger', 'camera_log', 'fishing_line'];
+
+        const ROOMS = {
+            study: {
+                name: 'しょさい（事件現場）',
+                char: 'corpse',
+                intro: '重厚な本棚に囲まれた書斎。嵐の雨音が窓を打ちつける中、机には資産家・山ちゃんが突っ伏して息絶えている。\nドアは内側から施錠され、完全な密室状態だった…！',
+                talks: [],
+                looks: [
+                    { id: 'study_body', label: 'いたい を しらべる', clue: 'stopped_watch',
+                      text: '山ちゃんの遺体を慎重に調べた。\n左手首の腕時計のガラスが割れ、針が【21時15分】でぴたりと止まっている！\nこれが死亡推定時刻の手がかりだ！' },
+                    { id: 'study_desk', label: 'つくえの うえ を しらべる', clue: 'poison_teacup',
+                      text: '机の上に飲みかけの紅茶カップが倒れている。\n顔を近づけると…ツンとしたアーモンド臭！\n紅茶に遅効性の毒が盛られていたに違いない！' },
+                    { id: 'study_floor', label: 'ゆか を しらべる', clue: 'torn_will',
+                      text: '机の下の絨毯に、破られた紙片が落ちている！\n『本物の遺言書は、寝室の花の絵画の裏に隠した』…山ちゃんの筆跡だ！' },
+                    { id: 'study_vent', label: 'てんじょうの つうきこう', clue: null,
+                      text: '書斎の天井近くに小さな通気口がある。\nよく見ると、内側の鍵のノブのあたりに細い擦り傷がついているぞ…！\nこの通気口は【おくじょう】へ繋がっているようだ。' }
+                ]
+            },
+            living: {
+                name: 'リビング',
+                char: 'wife',
+                speaker: '黒田 麗子（婦人）',
+                intro: '暖炉の火がゆらめく豪華なリビング。深紅のドレスを着た黒田麗子が、青い顔でソファに腰掛けている。',
+                talks: [
+                    { id: 'wife_alibi', label: '21じごろ の アリバイ',
+                      text: '麗子「私は21時からずっと、このリビングでメイドの美咲とお茶をしていましたわ。\n21時30分ごろ、キッチンの方から大きな皿の割れる音がして…その直後に事件を知ったのです。」' },
+                    { id: 'wife_yama', label: '山ちゃんとの かんけい',
+                      text: '麗子「主人は豪快で優しい人でした。でもここ数日、誰かに裏切られたとひどく落ち込んでいて…\n『今夜、書斎で大事な話をする』と言っていたんですの。」' },
+                    { id: 'wife_will', label: 'いごんしょ について', reqClue: 'torn_will',
+                      text: '麗子「えっ、本物の遺言書が寝室に！？\n実はさきほど、誰かが寝室のあたりから急いで出ていくのを見た気がしますわ…白い手袋のようなものが…」' }
+                ],
+                looks: [
+                    { id: 'living_fire', label: 'だんろ を しらべる', clue: null,
+                      text: '暖炉の中で薪がパチパチと燃えている。燃え残りの紙くずはないか探したが、不審なものは見当たらない。' },
+                    { id: 'living_table', label: 'テーブル を しらべる', clue: null,
+                      text: 'ティーカップが2客置かれている。麗子と美咲が一緒にいたという証言と一致するようだ。' }
+                ],
+                showReactions: {
+                    real_will: '麗子「これが主人の本物の遺言書…！『田中には正直に話してほしい』ですって！？\n主人は最後まで、田中さんを信じようとしていたのですね…！」',
+                    yamachan_diary: '麗子「屋敷の名画がすり替わっていたなんて…！\nそういえば地下室のワイン蔵は、田中さんしか鍵を持っていないんですわ！」',
+                    torn_iou: '麗子「佐藤さんの5,000万円の借用書…！でも主人は『佐藤は悪友だから許してやる』と笑っていましたわ。」'
+                }
+            },
+            kitchen: {
+                name: 'キッチン',
+                char: 'butler',
+                speaker: '田中（執事）',
+                intro: '清潔なタイル張りのキッチン。執事の田中が白い手袋をしたまま、静かに後片付けをしている。',
+                talks: [
+                    { id: 'butler_alibi', label: 'じけんとうじつ の こうどう',
+                      text: '田中「21時10分に旦那様へいつもの紅茶をお運びしました。その時はお元気でしたよ。\nその後はずっとキッチンで後片付けを。21時30分に手が滑って皿を割ってしまい、お恥ずかしい限りです。」' },
+                    { id: 'butler_locked', label: 'しょさいの みっしつ について',
+                      text: '田中「書斎の鍵は旦那様がいつも内側からかけられます。\n合鍵はこの屋敷には存在しませんよ。…ええ、絶対に。」' },
+                    { id: 'butler_basement', label: 'ちかしつ の カギ について', reqClue: 'yamachan_diary',
+                      text: '田中「…地下室のワイン蔵ですか？ 湿気が多いので普段は施錠しておりますが…\nなるほど、捜査でしたら今開けておきましょう。もっとも、怪しいものなど何もありませんよ。」' }
+                ],
+                looks: [
+                    { id: 'kitchen_plate', label: 'ゆかの われたさら', clue: 'broken_plate',
+                      text: '床に白い大皿が粉々に割れている。\nだが破片が狭い範囲に集中しており、うっかり落としたというより『わざと真下に叩きつけて大きな音を出した』ように見えるぞ！' },
+                    { id: 'kitchen_pot', label: 'ティーポット を しらべる', clue: null,
+                      text: '高級な銀のティーポットだ。中身は空で、丁寧に洗われている。毒はカップに注いだ後に混ぜたのだろうか？' }
+                ],
+                showReactions: {
+                    poison_vial: '田中「……ほう、中庭にそのような小瓶が。私は庭には一歩も出ておりませんよ。何かの間違いでしょう。」\n（田中のこめかみに、わずかに汗が浮かんだ！）',
+                    white_glove: '田中「白い布片ですか？ 執事の手袋なら市販品と同じです。それだけでは証拠になりませんな。」\n（だが田中はさりげなく右手を後ろへ隠した！）',
+                    secret_ledger: '田中「っ……！！ な、なぜそれを！！ 地下室のワイン樽の裏を調べたのですか…！\nい、いや、それは私が書いたものではない！ 誰かの罠だ！」',
+                    camera_log: '田中「ば、馬鹿な…！ 地下室の防犯モニターは故障していたはず…！\n21時28分に私が中庭へ出た映像が…残っていたというのか！？」',
+                    fishing_line: '田中「くっ…！ 屋上の通気口まで調べ上げたとは…！\nだが、私を告発するなら全員の前で堂々と【こくはつする】がいい！」'
+                }
+            },
+            entrance: {
+                name: 'げんかん',
+                char: 'partner',
+                speaker: '佐藤 健二（会社経営者）',
+                intro: '赤い絨毯の階段がそびえる玄関ホール。会社経営者の佐藤健二が、腕を組んで苛立たしげに立っている。',
+                talks: [
+                    { id: 'partner_alibi', label: 'こんや きた りゆう',
+                      text: '佐藤「山ちゃんに事業資金の相談があって20時半に来たんだ。\n21時過ぎに話がこじれて、頭を冷やすために玄関ロビーでずっと電話をしていたよ。書斎には戻っていない！」' },
+                    { id: 'partner_suspicion', label: 'あやしい じんぶつ は？',
+                      text: '佐藤「俺を疑う前に、あの執事の田中を調べろよ。\n21時25分ごろ、黒いコートを羽織った男が裏口から中庭へ抜けていく影を見たんだ。背格好は田中にそっくりだったぜ！」' }
+                ],
+                looks: [
+                    { id: 'entrance_trash', label: 'くずかご を しらべる', clue: 'torn_iou',
+                      text: '玄関脇のくずかごに、細かく破かれた書類がある！\n繋ぎ合わせると、佐藤健二が山ちゃんから借りた【5,000万円の借用書】だ！' },
+                    { id: 'entrance_mud', label: 'ゆかの どろあしあと', clue: null,
+                      text: '裏口の方からキッチンへ向かって、濡れた泥の足跡が点々と続いている。\nサイズは26.5cmの革靴…誰かが雨の中庭へ出た証拠だ！' }
+                ],
+                showReactions: {
+                    torn_iou: '佐藤「ちっ、見つけたか！ 確かに5,000万円借りてて口論になった。\nだがな、山ちゃんは『利息は負けてやるから出直せ』と言って破り捨ててくれたんだ！ 殺す理由なんかねえよ！」',
+                    secret_ledger: '佐藤「3億円の横領だと！？ あのポーカーフェイスの執事がそこまでやっていたとはな！」'
+                }
+            },
+            courtyard: {
+                name: 'なかにわ（ガーデン）',
+                char: 'maid',
+                speaker: '美咲（メイド）',
+                intro: '石造りのアーチ回廊と噴水が美しい中庭。嵐の雨に打たれながら、メイドの美咲が震えている。',
+                talks: [
+                    { id: 'maid_saw', label: 'なかにわ で みたこと',
+                      text: '美咲「21時28分ごろ、リビングの窓から外を見たら…\n誰かが懐中電灯もつけずに、左手の【ピンクの紫陽花】の茂みに何かを投げ捨てて、すぐキッチンへ走っていったんです！」' },
+                    { id: 'maid_rooftop', label: 'おくじょう について',
+                      text: '美咲「そういえば夕方、田中さんが屋上の物置から『釣り糸』を持ち出しているのを見かけました。\nお魚釣りでもするのかと思ってたんですけど…」' },
+                    { id: 'maid_painting', label: 'しんしつ の かいが',
+                      text: '美咲「旦那様の寝室にある花の絵画、実は裏に隠し金庫があるって噂なんです。\nさっき廊下で田中さんが、片方の白手袋を必死に探していましたよ！」' }
+                ],
+                looks: [
+                    { id: 'courtyard_flower', label: 'ピンクの あじさい の しげみ', clue: 'poison_vial',
+                      text: '雨に濡れたピンクの紫陽花の根元をかき分けると…\nガラスの小瓶が落ちていた！ ラベルには【青酸化合物】の文字！\n犯人が21時28分にここへ投げ捨てた凶器だ！' },
+                    { id: 'courtyard_fountain', label: 'ふんすい を しらべる', clue: null,
+                      text: '立派な石造りの噴水だ。水面が雨粒で激しく波打っている。特に不審なものは沈んでいないようだ。' }
+                ],
+                showReactions: {
+                    poison_vial: '美咲「きゃあっ！ それがさっき投げ捨てられていた瓶なんですね！\n21時28分に捨てて、21時30分にキッチンでお皿を割れば…アリバイが作れちゃいますよね！？」',
+                    white_glove: '美咲「あっ！ それ、間違いなく田中さんの白手袋の切れ端です！」'
+                }
+            },
+            bedroom: {
+                name: 'しんしつ（山ちゃんの私室）',
+                char: null,
+                intro: 'シャンデリアとベージュのベッドが並ぶ山ちゃんの寝室。壁には立派な額縁の「花の絵画」が飾られている。',
+                talks: [],
+                looks: [
+                    { id: 'bedroom_desk', label: 'ひきだし を しらべる', clue: 'yamachan_diary',
+                      text: 'サイドテーブルの引き出しから【山ちゃんの日記】を見つけた！\n『ここ数年、屋敷の名画が偽物にすり替わっている。管理を任せていた執事の田中が怪しい。今夜書斎で問い詰める』' },
+                    { id: 'bedroom_painting', label: 'はなの かいが の うら', clue: 'real_will',
+                      text: '額縁の花の絵画をずらすと…壁に隠し金庫が現れた！\n扉はわずかに半開きになっており、中には【本物の遺言書】が残っていた！\n『麗子へ財産を託す。田中よ、過ちがあるなら今夜正直に話してほしい』' },
+                    { id: 'bedroom_safe', label: 'きんこ の すきま を しらべる', clue: 'white_glove',
+                      text: '隠し金庫の蝶番（ちょうつがい）に、白い布の切れ端が引っかかっている！\n誰かが急いで金庫を漁った際に破れた【白い手袋の切れ端】だ！' }
+                ]
+            },
+            basement: {
+                name: 'ちかしつ（ワインぐら）',
+                char: null,
+                intro: 'ひんやりとした石造りの地下ワイン蔵。ズラリと並ぶワイン棚の奥に、屋敷の監視システムが設置されている。',
+                talks: [],
+                looks: [
+                    { id: 'basement_barrel', label: 'ワインだる の うら', clue: 'secret_ledger',
+                      text: '大きな木製ワイン樽の裏に、黒い革張りの帳簿が隠されていた！\n中身は【裏帳簿】だ！ 執事・田中が5年前から屋敷の名画を闇ルートで売却し、合計【3億円】を横領していた動かぬ証拠だ！' },
+                    { id: 'basement_monitor', label: 'ぼうはんモニター を しらべる', clue: 'camera_log',
+                      text: '防犯カメラの録画ログを巻き戻した！\n【21時28分】——中庭のカメラに、紫陽花の茂みへ毒瓶を投げ捨ててキッチンへ走る【執事・田中】の顔がハッキリと映っている！\n21時30分の皿割りは偽装アリバイだったのだ！' }
+                ]
+            },
+            rooftop: {
+                name: 'おくじょう（嵐のテラス）',
+                char: null,
+                intro: '激しい雷鳴と雨が吹き荒れる屋上テラス。足元には書斎の真上に位置する金属製の大きな通気口がある。',
+                talks: [],
+                looks: [
+                    { id: 'rooftop_vent', label: 'つうきこう を しらべる', clue: 'fishing_line',
+                      text: '書斎へ繋がる通気口の格子を外すと…中から【長い釣り糸と、書斎の合鍵】が出てきた！\n『存在しないはずの合鍵』で書斎から出て施錠せず、屋上の通気口から釣り糸を垂らして内鍵を閉める密室トリックだ！\nこれで全ての謎が繋がった！！' },
+                    { id: 'rooftop_rail', label: 'てすり の そと を みる', clue: null,
+                      text: '濃い霧と嵐に包まれた森が広がっている。外部から侵入した形跡は一切ない。犯人は間違いなくこの屋敷の中にいる！' }
+                ]
+            }
+        };
+
+        /* =========================================================================
+           5. 状態管理
+           ========================================================================= */
+        const state = {
+            room: 'study',
+            chapter: 1,
+            clues: [],
+            talkedTopics: new Set(),
+            lookedSpots: new Set(),
+            inGame: false,
+            titleBgmOn: true,
+            gameBgmOn: true
+        };
+
+        const SAVE_STORAGE_KEY = 'yamachan_mystery_save_2027_v1';
+        let cachedSaveData = null;
+
+        /* =========================================================================
+           6. ファミコン風チップチューンBGM＆SE（Tone.js）
+           ========================================================================= */
+        let titleSynth = null, titleBass = null, titleLoop = null;
+        let gameSynth = null, gameBass = null, gameLoop = null;
+        let endingSynth = null, endingBass = null, endingLoop = null;
+        let seSynth = null;
+        let titlePlaying = false, gamePlaying = false, endingPlaying = false;
+        let audioInitialized = false;
+
+        function initAudioNodes() {
+            if (audioInitialized || typeof Tone === 'undefined') return;
+            try {
+                // タイトルBGM（幻想的で切ないファミコン・ミステリー）
+                titleSynth = new Tone.Synth({
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.015, decay: 0.22, sustain: 0.12, release: 0.25 }
+                }).toDestination();
+                titleSynth.volume.value = -16;
+
+                titleBass = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.25, sustain: 0.25, release: 0.2 }
+                }).toDestination();
+                titleBass.volume.value = -13;
+
+                // 本編捜査BGM（サスペンス調・偽りの黒真珠風リズム）
+                gameSynth = new Tone.Synth({
+                    oscillator: { type: 'pulse', width: 0.25 },
+                    envelope: { attack: 0.01, decay: 0.16, sustain: 0.08, release: 0.16 }
+                }).toDestination();
+                gameSynth.volume.value = -17;
+
+                gameBass = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.15, sustain: 0.2, release: 0.15 }
+                }).toDestination();
+                gameBass.volume.value = -13;
+
+                // 豪華エンディングテーマ（感動の朝焼けバラード）
+                endingSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.02, decay: 0.25, sustain: 0.25, release: 0.4 }
+                }).toDestination();
+                endingSynth.volume.value = -16;
+
+                endingBass = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.3, sustain: 0.35, release: 0.3 }
+                }).toDestination();
+                endingBass.volume.value = -13;
+
+                // 効果音用
+                seSynth = new Tone.Synth({
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.005, decay: 0.08, sustain: 0.02, release: 0.08 }
+                }).toDestination();
+                seSynth.volume.value = -12;
+
+                // タイトルループ
+                const tMelody = [
+                    'E5', 'B4', 'G4', 'B4', 'C5', 'B4', 'A4', 'G4',
+                    'F#4', 'A4', 'D5', 'A4', 'B4', null, 'E5', 'D#5',
+                    'E5', 'G5', 'F#5', 'E5', 'D5', 'C5', 'B4', 'A4',
+                    'G4', 'F#4', 'E4', 'G4', 'B4', null, null, null
+                ];
+                const tBassNotes = ['E2', 'E2', 'C2', 'C2', 'D2', 'D2', 'B1', 'B1', 'C2', 'C2', 'A1', 'A1', 'B1', 'B1', 'E2', 'B1'];
+                let tStep = 0;
+                titleLoop = new Tone.Loop((time) => {
+                    const m = tMelody[tStep % tMelody.length];
+                    if (m) titleSynth.triggerAttackRelease(m, '8n', time);
+                    if (tStep % 2 === 0) {
+                        titleBass.triggerAttackRelease(tBassNotes[(tStep / 2) % tBassNotes.length], '4n', time);
+                    }
+                    tStep++;
+                }, '8n');
+
+                // 本編捜査ループ
+                const gMelody = [
+                    'A4', null, 'C5', 'B4', 'A4', 'E4', null, 'G4',
+                    'F4', null, 'A4', 'G4', 'E4', null, null, null,
+                    'A4', 'B4', 'C5', 'D5', 'E5', 'C5', 'B4', 'A4',
+                    'G#4', null, 'B4', 'E5', 'A4', null, null, null
+                ];
+                const gBassNotes = ['A2', 'E2', 'A2', 'E2', 'F2', 'C2', 'E2', 'E2', 'A2', 'E2', 'D2', 'F2', 'E2', 'G#2', 'A2', 'E2'];
+                let gStep = 0;
+                gameLoop = new Tone.Loop((time) => {
+                    const m = gMelody[gStep % gMelody.length];
+                    if (m) gameSynth.triggerAttackRelease(m, '16n', time);
+                    if (gStep % 2 === 0) {
+                        gameBass.triggerAttackRelease(gBassNotes[(gStep / 2) % gBassNotes.length], '8n', time);
+                    }
+                    gStep++;
+                }, '8n');
+
+                // エンディングループ
+                const endMelody = [
+                    'C5', 'E5', 'G5', 'C6', 'B5', 'G5', 'E5', null,
+                    'A4', 'C5', 'E5', 'A5', 'G5', 'E5', 'D5', null,
+                    'F4', 'A4', 'C5', 'F5', 'E5', 'D5', 'C5', 'D5',
+                    'E5', 'G5', 'B5', 'D6', 'C6', null, null, null
+                ];
+                const endBassNotes = ['C3', 'C3', 'G2', 'G2', 'A2', 'A2', 'E2', 'E2', 'F2', 'F2', 'C2', 'C2', 'G2', 'G2', 'C3', 'C3'];
+                let eStep = 0;
+                endingLoop = new Tone.Loop((time) => {
+                    const m = endMelody[eStep % endMelody.length];
+                    if (m) endingSynth.triggerAttackRelease(m, '8n', time);
+                    if (eStep % 2 === 0) {
+                        endingBass.triggerAttackRelease(endBassNotes[(eStep / 2) % endBassNotes.length], '4n', time);
+                    }
+                    eStep++;
+                }, '8n');
+
+                audioInitialized = true;
+            } catch (e) {
+                console.warn('Audio init skipped:', e);
+            }
+        }
+
+        function playSE(type) {
+            try {
+                initAudioNodes();
+                if (!audioInitialized || !seSynth) return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start().catch(() => {});
+                }
+                const now = Tone.now();
+                if (type === 'blip') {
+                    seSynth.triggerAttackRelease('C6', '32n', now);
+                } else if (type === 'clue') {
+                    seSynth.triggerAttackRelease('E5', '16n', now);
+                    seSynth.triggerAttackRelease('G5', '16n', now + 0.08);
+                    seSynth.triggerAttackRelease('C6', '8n', now + 0.16);
+                } else if (type === 'shock') {
+                    seSynth.triggerAttackRelease('D#4', '16n', now);
+                    seSynth.triggerAttackRelease('A3', '8n', now + 0.09);
+                } else if (type === 'fanfare') {
+                    seSynth.triggerAttackRelease('C5', '16n', now);
+                    seSynth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    seSynth.triggerAttackRelease('G5', '16n', now + 0.2);
+                    seSynth.triggerAttackRelease('C6', '4n', now + 0.32);
+                }
+            } catch (e) {}
+        }
+
+        function stopAllLoops() {
+            try {
+                if (titleLoop && titlePlaying) { titleLoop.stop(); titlePlaying = false; }
+                if (gameLoop && gamePlaying) { gameLoop.stop(); gamePlaying = false; }
+                if (endingLoop && endingPlaying) { endingLoop.stop(); endingPlaying = false; }
+            } catch (e) {}
+        }
+
+        async function unlockAndStartTitleBGM() {
+            if (!state.titleBgmOn || state.inGame) return;
+            try {
+                initAudioNodes();
+                if (!audioInitialized) return;
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                if (Tone.context.state !== 'running' || state.inGame || !state.titleBgmOn) return;
+                stopAllLoops();
+                Tone.Transport.bpm.value = 92;
+                if (Tone.Transport.state !== 'started') Tone.Transport.start();
+                titleLoop.start(Tone.Transport.seconds + 0.05);
+                titlePlaying = true;
+            } catch (e) {}
+        }
+
+        function stopTitleBGM() {
+            try {
+                if (titleLoop && titlePlaying) {
+                    titleLoop.stop();
+                    titlePlaying = false;
+                }
+            } catch (e) {}
+        }
+
+        async function startGameBGM() {
+            if (!state.gameBgmOn) return;
+            try {
+                initAudioNodes();
+                if (!audioInitialized) return;
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                stopAllLoops();
+                Tone.Transport.bpm.value = 112;
+                if (Tone.Transport.state !== 'started') Tone.Transport.start();
+                gameLoop.start(Tone.Transport.seconds + 0.05);
+                gamePlaying = true;
+            } catch (e) {}
+        }
+
+        function stopGameBGM() {
+            try {
+                if (gameLoop && gamePlaying) {
+                    gameLoop.stop();
+                    gamePlaying = false;
+                }
+            } catch (e) {}
+        }
+
+        async function startEndingBGM() {
+            try {
+                initAudioNodes();
+                if (!audioInitialized) return;
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                stopAllLoops();
+                Tone.Transport.bpm.value = 96;
+                if (Tone.Transport.state !== 'started') Tone.Transport.start();
+                endingLoop.start(Tone.Transport.seconds + 0.08);
+                endingPlaying = true;
+            } catch (e) {}
+        }
+
+        function stopEndingBGM() {
+            try {
+                if (endingLoop && endingPlaying) {
+                    endingLoop.stop();
+                    endingPlaying = false;
+                }
+            } catch (e) {}
+        }
+
+        function updateBGMUI() {
+            const tBtn = document.getElementById('title-bgm-btn');
+            const gBtn = document.getElementById('game-bgm-btn');
+            if (tBtn) tBtn.textContent = state.titleBgmOn ? '♪BGM:ON' : '♪BGM:OFF';
+            if (gBtn) gBtn.textContent = state.gameBgmOn ? '♪ON' : '♪OFF';
+        }
+
+        function toggleTitleBGM() {
+            state.titleBgmOn = !state.titleBgmOn;
+            updateBGMUI();
+            if (state.titleBgmOn) {
+                unlockAndStartTitleBGM();
+            } else {
+                stopTitleBGM();
+            }
+        }
+
+        function toggleGameBGM() {
+            state.gameBgmOn = !state.gameBgmOn;
+            updateBGMUI();
+            if (state.gameBgmOn) {
+                startGameBGM();
+            } else {
+                stopGameBGM();
+            }
+        }
+
+        /* =========================================================================
+           7. メッセージ・タイプライター表示＆通知トースト
+           ========================================================================= */
+        let typeTimer = null;
+        let fullMessageCache = '';
+
+        function setDialogue(speaker, text) {
+            const spEl = document.getElementById('speaker-name');
+            const txEl = document.getElementById('dialogue-text');
+            if (!spEl || !txEl) return;
+            spEl.textContent = speaker || 'ナレーション';
+            if (typeTimer) {
+                clearInterval(typeTimer);
+                typeTimer = null;
+            }
+            fullMessageCache = text;
+            txEl.textContent = '';
+            let i = 0;
+            typeTimer = setInterval(() => {
+                i += 2;
+                if (i >= fullMessageCache.length) {
+                    txEl.textContent = fullMessageCache;
+                    clearInterval(typeTimer);
+                    typeTimer = null;
+                } else {
+                    txEl.textContent = fullMessageCache.slice(0, i);
+                }
+            }, 18);
+        }
+
+        function finishTypingImmediately() {
+            if (typeTimer) {
+                clearInterval(typeTimer);
+                typeTimer = null;
+                const txEl = document.getElementById('dialogue-text');
+                if (txEl) txEl.textContent = fullMessageCache;
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('retro-toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('hidden');
+            }, 2600);
+        }
+
+        /* =========================================================================
+           8. ゲーム進行・コマンド制御・セーブ＆ロード
+           ========================================================================= */
+        function setActiveCmd(btnEl) {
+            document.querySelectorAll('#main-cmd-list .cmd-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+        }
+
+        function updateProgressUI() {
+            const cnt = state.clues.length;
+            let newCh = 1;
+            if (cnt >= 10) newCh = 4;
+            else if (cnt >= 6) newCh = 3;
+            else if (cnt >= 3) newCh = 2;
+
+            if (newCh > state.chapter && state.inGame) {
+                const chTitles = {
+                    2: '第2章：隠されたアリバイと嘘',
+                    3: '第3章：屋敷の闇・地下室と屋上',
+                    4: '最終章：真相解明・最後の対決！'
+                };
+                showToast(`★ ${chTitles[newCh]}`);
+            }
+            state.chapter = newCh;
+            const chEl = document.getElementById('chapter-badge');
+            const clEl = document.getElementById('clue-count-badge');
+            if (chEl) chEl.textContent = `第${state.chapter}章`;
+            if (clEl) clEl.textContent = `しょうこ:${cnt}/12`;
+        }
+
+        function addClue(clueId) {
+            if (!clueId || !CLUES[clueId]) return false;
+            if (!state.clues.includes(clueId)) {
+                state.clues.push(clueId);
+                playSE('clue');
+                showToast(`★ しょうこ入手：【${CLUES[clueId].name}】`);
+                updateProgressUI();
+                return true;
+            }
+            return false;
+        }
+
+        function changeRoom(roomId, silent = false) {
+            if (!ROOMS[roomId]) return;
+            state.room = roomId;
+            closeSubMenu();
+            const r = ROOMS[roomId];
+            const rnEl = document.getElementById('room-name-badge');
+            if (rnEl) rnEl.textContent = r.name;
+            renderScene(roomId, null, !silent);
+            setDialogue('ナレーション', r.intro);
+        }
+
+        function startGame() {
+            playSE('blip');
+            stopEndingBGM();
+            state.room = 'study';
+            state.chapter = 1;
+            state.clues = [];
+            state.talkedTopics.clear();
+            state.lookedSpots.clear();
+            state.inGame = true;
+            document.getElementById('title-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            stopTitleBGM();
+            startGameBGM();
+            changeRoom('study', true);
+            updateProgressUI();
+        }
+
+        function returnToTitle() {
+            playSE('blip');
+            closeSubMenu();
+            state.inGame = false;
+            stopGameBGM();
+            stopEndingBGM();
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('title-screen').classList.remove('hidden');
+            renderTitleVisual();
+            refreshSaveSlotUI();
+            if (state.titleBgmOn) unlockAndStartTitleBGM();
+        }
+
+        function saveGameData(btnEl) {
+            playSE('clue');
+            closeSubMenu();
+            if (btnEl) setActiveCmd(btnEl);
+
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const savedAt = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+            const payload = {
+                room: state.room,
+                chapter: state.chapter,
+                clues: [...state.clues],
+                talkedTopics: Array.from(state.talkedTopics),
+                lookedSpots: Array.from(state.lookedSpots),
+                savedAt: savedAt
+            };
+            cachedSaveData = payload;
+
+            try {
+                window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                // サンドボックス等でlocalStorageが制限されていても同一セッション内メモリに保持
+            }
+
+            showToast('★ そうさきろく を セーブしました！');
+            setDialogue('そうさきろく', `現在の捜査状況（第${state.chapter}章・証拠 ${state.clues.length}/12）を記録しました！\nタイトル画面の「つづきから」でいつでも再開できます。\n（保存日時：${savedAt}）`);
+        }
+
+        function refreshSaveSlotUI() {
+            const btn = document.getElementById('continue-btn');
+            if (!btn) return;
+            try {
+                const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.room && ROOMS[parsed.room]) {
+                        cachedSaveData = parsed;
+                    }
+                }
+            } catch (e) {}
+
+            if (cachedSaveData && cachedSaveData.room && ROOMS[cachedSaveData.room]) {
+                btn.disabled = false;
+                btn.className = 'w-full py-2.5 retro-box bg-sky-950 text-sky-200 border-sky-400 font-bold text-sm hover:bg-sky-900 transition cursor-pointer';
+                const ch = cachedSaveData.chapter || 1;
+                const cnt = Array.isArray(cachedSaveData.clues) ? cachedSaveData.clues.length : 0;
+                const dt = cachedSaveData.savedAt ? ` / ${cachedSaveData.savedAt}` : '';
+                btn.textContent = `▶ つづきから（第${ch}章・しょうこ${cnt}/12${dt}）`;
+            } else {
+                btn.disabled = true;
+                btn.className = 'w-full py-2.5 retro-box text-sm text-neutral-500 border-neutral-600 cursor-not-allowed transition';
+                btn.textContent = 'つづきから（セーブデータなし）';
+            }
+        }
+
+        function loadGameData() {
+            refreshSaveSlotUI();
+            if (!cachedSaveData || !ROOMS[cachedSaveData.room]) {
+                showToast('セーブデータが見つかりません');
+                return;
+            }
+            playSE('clue');
+            stopEndingBGM();
+            state.room = cachedSaveData.room;
+            state.chapter = cachedSaveData.chapter || 1;
+            state.clues = Array.isArray(cachedSaveData.clues) ? [...cachedSaveData.clues] : [];
+            state.talkedTopics = new Set(Array.isArray(cachedSaveData.talkedTopics) ? cachedSaveData.talkedTopics : []);
+            state.lookedSpots = new Set(Array.isArray(cachedSaveData.lookedSpots) ? cachedSaveData.lookedSpots : []);
+            state.inGame = true;
+
+            document.getElementById('title-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            stopTitleBGM();
+            startGameBGM();
+            changeRoom(state.room, true);
+            updateProgressUI();
+            showToast('★ セーブデータを ロードしました！');
+            setDialogue('そうささいかい', `第${state.chapter}章（${ROOMS[state.room].name}）から捜査を再開した！\n集めた証拠は ${state.clues.length}/12 個だ。`);
+        }
+
+        function closeSubMenu() {
+            document.getElementById('submenu-overlay').classList.add('hidden');
+        }
+
+        function openSubMenu(type, btnEl) {
+            playSE('blip');
+            setActiveCmd(btnEl);
+            const overlay = document.getElementById('submenu-overlay');
+            const titleEl = document.getElementById('submenu-title');
+            const listEl = document.getElementById('submenu-items');
+            listEl.innerHTML = '';
+            const room = ROOMS[state.room];
+
+            if (type === 'move') {
+                titleEl.textContent = 'どこへ いどう する？';
+                Object.keys(ROOMS).forEach(rKey => {
+                    const b = document.createElement('button');
+                    b.className = 'sub-btn';
+                    const isHere = rKey === state.room;
+                    b.innerHTML = `<span>${ROOMS[rKey].name}</span><span class="text-[10px] ${isHere ? 'text-yellow-300' : 'text-neutral-400'}">${isHere ? '現在地' : '▶'}</span>`;
+                    b.onclick = () => {
+                        playSE('blip');
+                        if (isHere) {
+                            closeSubMenu();
+                            setDialogue('ナレーション', `すでに【${ROOMS[rKey].name}】にいる。`);
+                        } else {
+                            changeRoom(rKey);
+                        }
+                    };
+                    listEl.appendChild(b);
+                });
+            } else if (type === 'talk') {
+                if (!room.talks || room.talks.length === 0) {
+                    closeSubMenu();
+                    renderScene(state.room);
+                    setDialogue('ナレーション', 'ここには話を聞ける人物がいないようだ。\n他の部屋へ移動してみよう。');
+                    return;
+                }
+                titleEl.textContent = `${room.speaker} に なにを きく？`;
+                room.talks.forEach(t => {
+                    if (t.reqClue && !state.clues.includes(t.reqClue)) return;
+                    const done = state.talkedTopics.has(t.id);
+                    const b = document.createElement('button');
+                    b.className = 'sub-btn';
+                    b.innerHTML = `<span>${t.label}</span><span class="text-[10px] ${done ? 'text-emerald-400' : 'text-yellow-300'}">${done ? '済' : 'NEW'}</span>`;
+                    b.onclick = () => {
+                        playSE('blip');
+                        state.talkedTopics.add(t.id);
+                        closeSubMenu();
+                        renderScene(state.room);
+                        setDialogue(room.speaker, t.text);
+                    };
+                    listEl.appendChild(b);
+                });
+            } else if (type === 'look') {
+                titleEl.textContent = 'どこを しらべる？';
+                room.looks.forEach(l => {
+                    const done = state.lookedSpots.has(l.id);
+                    const b = document.createElement('button');
+                    b.className = 'sub-btn';
+                    b.innerHTML = `<span>${l.label}</span><span class="text-[10px] ${done ? 'text-emerald-400' : 'text-sky-300'}">${done ? '調査済' : '調査'}</span>`;
+                    b.onclick = () => {
+                        playSE('blip');
+                        state.lookedSpots.add(l.id);
+                        closeSubMenu();
+                        renderScene(state.room);
+                        let msg = l.text;
+                        if (l.clue) {
+                            const gotNew = addClue(l.clue);
+                            if (gotNew) msg += `\n\n【証拠品：${CLUES[l.clue].name} をそうさメモに記録した！】`;
+                        }
+                        setDialogue('しらべた けっか', msg);
+                    };
+                    listEl.appendChild(b);
+                });
+            } else if (type === 'show') {
+                if (!room.speaker) {
+                    closeSubMenu();
+                    setDialogue('ナレーション', 'ここには証拠を見せる相手がいない。');
+                    return;
+                }
+                if (state.clues.length === 0) {
+                    closeSubMenu();
+                    setDialogue('ナレーション', 'まだ見せられる証拠品を持っていない。\nまずは「しらべろ」で現場を調べてみよう！');
+                    return;
+                }
+                titleEl.textContent = `${room.speaker} に どの しょうこ を みせる？`;
+                state.clues.forEach(cid => {
+                    const b = document.createElement('button');
+                    b.className = 'sub-btn';
+                    b.innerHTML = `<span>${CLUES[cid].name}</span><span class="text-[10px] text-amber-300">みせる</span>`;
+                    b.onclick = () => {
+                        closeSubMenu();
+                        renderScene(state.room);
+                        const react = room.showReactions && room.showReactions[cid];
+                        if (react) {
+                            playSE('shock');
+                            setDialogue(room.speaker, react);
+                        } else {
+                            playSE('blip');
+                            setDialogue(room.speaker, `${room.speaker.split('（')[0]}「【${CLUES[cid].name}】ですか…？ それについては特に心当たりがありませんね。」`);
+                        }
+                    };
+                    listEl.appendChild(b);
+                });
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        // 「よべ」コマンド：鬼瓦警部を呼び出して状況に応じた捜査ヒントをもらう
+        function callDetective(btnEl) {
+            playSE('blip');
+            setActiveCmd(btnEl);
+            closeSubMenu();
+            renderScene(state.room, 'detective', true);
+
+            let hint = '';
+            if (state.clues.length < 3) {
+                hint = '鬼瓦警部「おう、センパイ！ まずは事件現場の【しょさい】で遺体・机の上・床をしっかり『しらべろ』だ！\n腕時計と紅茶カップ、破れた遺言書がカギになるはずだぜ！」';
+            } else if (!state.clues.includes('poison_vial')) {
+                hint = '鬼瓦警部「いい調子だセンパイ！ 次は【なかにわ】にいるメイドの美咲に話を聞いて、『ピンクの紫陽花』の茂みを調べてみな！\nそれから【キッチン】の割れた皿と【げんかん】のくずかごも見逃すなよ！」';
+            } else if (!state.clues.includes('yamachan_diary') || !state.clues.includes('real_will')) {
+                hint = '鬼瓦警部「なるほどな…次は【しんしつ】へ向かおう！\n引き出しの日記と、『花の絵画の裏』を調べれば、山ちゃんが隠していた真実が見えてくるはずだ！」';
+            } else if (!state.clues.includes('secret_ledger') || !state.clues.includes('camera_log')) {
+                hint = '鬼瓦警部「いよいよ核心だセンパイ！ 【ちかしつ（ワインぐら）】へ行って、ワイン樽の裏と防犯モニターを調べてみろ！\n動機と偽装アリバイの決定的証拠が眠っているはずだ！」';
+            } else if (!state.clues.includes('fishing_line')) {
+                hint = '鬼瓦警部「あと一歩だ！ 密室トリックを解くために【おくじょう】へ上がり、書斎直上の『通気口』を調べてくれ！\nそれが揃えば犯人はもう逃げられねえ！」';
+            } else {
+                hint = '鬼瓦警部「完璧だセンパイ！！ 動機・アリバイ崩し・密室トリック、すべての決定的証拠が揃ったな！\nさあ、『こくはつする』を選んで真犯人にトドメを刺してやれ！！」';
+            }
+            setDialogue('鬼瓦 警部', hint);
+        }
+
+        /* =========================================================================
+           9. モーダル制御（相関図 / そうさメモ / 告発 / エンディング）
+           ========================================================================= */
+        function openRelationsModal() {
+            playSE('blip');
+            const grid = document.getElementById('relations-grid');
+            grid.innerHTML = '';
+            CHARACTERS.forEach(c => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 p-2 border border-neutral-700 bg-neutral-950 rounded';
+                const cv = document.createElement('canvas');
+                cv.width = 72;
+                cv.height = 86;
+                cv.className = 'w-14 h-16 border border-neutral-600 bg-slate-900 rounded shrink-0 pixel-art';
+                const p = new PixelCanvas(72, 86);
+                p.rect(0, 0, 72, 86, '#1e293b', '#0f172a', 'check');
+                getCharSprite(c.id).blit(p, 0, 0);
+                p.flush(cv);
+
+                const info = document.createElement('div');
+                info.innerHTML = `
+                    <div class="font-bold text-yellow-300">${c.name}</div>
+                    <div class="text-[11px] text-sky-300 mb-0.5">${c.role}</div>
+                    <div class="text-[11px] text-neutral-300 leading-snug">${c.desc}</div>
+                `;
+                row.appendChild(cv);
+                row.appendChild(info);
+                grid.appendChild(row);
+            });
+            document.getElementById('relations-modal').classList.remove('hidden');
+        }
+
+        function closeRelationsModal() {
+            playSE('blip');
+            document.getElementById('relations-modal').classList.add('hidden');
+        }
+
+        function openNotebook() {
+            playSE('blip');
+            closeSubMenu();
+            const list = document.getElementById('notebook-list');
+            const cntEl = document.getElementById('notebook-count');
+            cntEl.textContent = `(${state.clues.length} / 12)`;
+            list.innerHTML = '';
+
+            if (state.clues.length === 0) {
+                list.innerHTML = '<p class="text-neutral-400 text-center py-6">まだ証拠品を集めていません。<br>「しらべろ」で屋敷の中を調査しましょう！</p>';
+            } else {
+                state.clues.forEach((cid, idx) => {
+                    const cl = CLUES[cid];
+                    const isKey = DECISIVE_CLUES.includes(cid);
+                    const div = document.createElement('div');
+                    div.className = `p-2.5 border rounded ${isKey ? 'border-amber-400 bg-amber-950/30' : 'border-neutral-700 bg-neutral-950'}`;
+                    div.innerHTML = `
+                        <div class="font-bold ${isKey ? 'text-amber-300' : 'text-yellow-200'}">${idx + 1}. ${cl.name} ${isKey ? '★決定的' : ''}</div>
+                        <div class="text-xs text-neutral-300 mt-1 leading-relaxed">${cl.desc}</div>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+            document.getElementById('notebook-modal').classList.remove('hidden');
+        }
+
+        function closeNotebook() {
+            playSE('blip');
+            document.getElementById('notebook-modal').classList.add('hidden');
+        }
+
+        function openAccuseModal() {
+            playSE('blip');
+            closeSubMenu();
+            const sel = document.getElementById('evidence-select');
+            sel.innerHTML = '';
+            if (state.clues.length === 0) {
+                setDialogue('鬼瓦 警部', 'おいおいセンパイ！ まだ証拠が1つもねえぞ！\nまずは「しらべろ」で証拠を集めてから告発しようぜ！');
+                return;
+            }
+            state.clues.forEach(cid => {
+                const opt = document.createElement('option');
+                opt.value = cid;
+                opt.textContent = CLUES[cid].name;
+                sel.appendChild(opt);
+            });
+            document.getElementById('accuse-modal').classList.remove('hidden');
+        }
+
+        function closeAccuseModal() {
+            playSE('blip');
+            document.getElementById('accuse-modal').classList.add('hidden');
+        }
+
+        function submitAccusation() {
+            const suspect = document.getElementById('suspect-select').value;
+            const evidence = document.getElementById('evidence-select').value;
+            closeAccuseModal();
+
+            const modal = document.getElementById('ending-modal');
+            const spotlight = document.getElementById('ending-spotlight');
+            const card = document.getElementById('ending-card');
+            const icon = document.getElementById('ending-icon');
+            const title = document.getElementById('ending-title');
+            const sub = document.getElementById('ending-subtitle');
+            const rankBox = document.getElementById('ending-rank-box');
+            const cgWrap = document.getElementById('ending-cg-wrap');
+            const creditsBox = document.getElementById('ending-credits-box');
+            const text = document.getElementById('ending-text');
+            const retryBtn = document.getElementById('retry-btn');
+
+            if (suspect === 'butler' && DECISIVE_CLUES.includes(evidence)) {
+                // 豪華 GRAND TRUE END！
+                stopGameBGM();
+                playSE('fanfare');
+                setTimeout(() => startEndingBGM(), 950);
+                launchConfetti();
+                launchFireworks();
+                switchEndingCG('sunrise');
+
+                spotlight.classList.remove('hidden');
+                card.classList.remove('border-red-500');
+                card.classList.add('border-yellow-300');
+                icon.textContent = '👑🏆✨🎉';
+                title.textContent = 'しんそう かいめい！';
+                title.className = 'font-title text-2xl sm:text-3xl text-yellow-300 mb-1 font-black gold-title';
+                sub.textContent = '★ GRAND TRUE END 〜 霧の晴れた朝 〜 ★';
+
+                const cNum = state.clues.length;
+                let rankText = 'Bランク：一人前探偵';
+                if (cNum >= 12) rankText = 'Sランク：伝説のパーフェクト名探偵（全12証拠コンプリート！）';
+                else if (cNum >= 9) rankText = `Aランク：凄腕の敏腕探偵（証拠収集 ${cNum}/12）`;
+                else rankText = `Bランク：駆け出し名探偵（証拠収集 ${cNum}/12）`;
+                rankBox.textContent = `✦ ${rankText} ✦`;
+                rankBox.classList.remove('hidden');
+
+                cgWrap.classList.remove('hidden');
+                creditsBox.classList.remove('hidden');
+                retryBtn.classList.add('hidden');
+
+                const evName = CLUES[evidence].name;
+                text.textContent =
+                    `「真犯人は…執事の田中、あなただ！\n決定的な証拠は【${evName}】だ！」\n\n` +
+                    `完璧だったはずの執事・田中は、ついに膝から崩れ落ちた。\n` +
+                    `田中は5年前から屋敷の名画を闇売却して3億円を横領しており、それを山ちゃんに気づかれたため、今夜の犯行に及んだのだ。\n\n` +
+                    `21時10分に毒入り紅茶を出し、山ちゃんが倒れたあと屋上の通気口から釣り糸で内鍵を閉めて密室を偽装。\n` +
+                    `21時28分に毒瓶を中庭へ捨て、21時30分ちょうどにキッチンで自ら皿を割って偽のアリバイを作ったのだった。\n\n` +
+                    `「…旦那様はそれでも、本物の遺言書に『田中には正直に話してほしい』と書いておられましたよ」\n` +
+                    `麗子の言葉に、田中は初めて大粒の涙をこぼした。\n\n` +
+                    `激しい嵐が去り、洋館の空にまばゆい朝日が昇る。\n` +
+                    `空の向こうから、山ちゃんがあの豪快な笑顔で微笑んでいる気がした――。\n` +
+                    `名探偵、見事な大勝利だ！`;
+            } else {
+                // BAD END（やり直し可能）
+                playSE('shock');
+                spotlight.classList.add('hidden');
+                card.classList.remove('border-yellow-300');
+                card.classList.add('border-red-500');
+                icon.textContent = '💀';
+                title.textContent = 'すいり しっぱい…';
+                title.className = 'font-title text-xl text-red-400 mb-1 font-bold';
+                sub.textContent = 'BAD END 〜 消えた真犯人 〜';
+                rankBox.classList.add('hidden');
+                cgWrap.classList.add('hidden');
+                creditsBox.classList.add('hidden');
+                retryBtn.classList.remove('hidden');
+
+                if (suspect === 'butler') {
+                    text.textContent =
+                        `「田中さん、あなたが犯人ですね！」\n\n` +
+                        `しかし突きつけた証拠は弱く、田中は冷たく微笑んで言い返した。\n` +
+                        `「それだけでは私のアリバイも密室も崩せませんな。」\n\n` +
+                        `【ヒント】犯人の見立ては合っているぞ！\n地下室の「うらちょうぼ」「ぼうはんカメラのきろく」や、屋上の「つりいととあいかぎ」など、言い逃れできない決定的な証拠を突きつけよう！`;
+                } else {
+                    text.textContent =
+                        `あなたの推理は的外れだった…！\n` +
+                        `容疑者は潔白を証明し、その隙に真犯人は屋敷の重要な証拠をすべて燃やして姿を消してしまった。\n\n` +
+                        `【ヒント】「よべ」で鬼瓦警部にヒントを聞き、中庭・寝室・地下室・屋上まですべて調べて、密室トリックとアリバイ工作の犯人を見抜こう！`;
+                }
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function retryFromBadEnd() {
+            playSE('blip');
+            document.getElementById('ending-modal').classList.add('hidden');
+        }
+
+        function restartGame() {
+            playSE('blip');
+            stopEndingBGM();
+            document.getElementById('ending-modal').classList.add('hidden');
+            document.getElementById('ending-spotlight').classList.add('hidden');
+            document.getElementById('confetti-container').innerHTML = '';
+            state.room = 'study';
+            state.chapter = 1;
+            state.clues = [];
+            state.talkedTopics.clear();
+            state.lookedSpots.clear();
+            updateProgressUI();
+            returnToTitle();
+        }
+
+        function launchConfetti() {
+            const container = document.getElementById('confetti-container');
+            container.innerHTML = '';
+            const colors = ['#facc15', '#38bdf8', '#f43f5e', '#4ade80', '#ffffff', '#c084fc', '#fb923c'];
+            for (let i = 0; i < 85; i++) {
+                const div = document.createElement('div');
+                div.className = 'confetti';
+                div.style.left = Math.random() * 100 + 'vw';
+                div.style.backgroundColor = colors[i % colors.length];
+                div.style.animationDuration = (2.4 + Math.random() * 2.8) + 's';
+                div.style.animationDelay = (Math.random() * 2.0) + 's';
+                container.appendChild(div);
+            }
+        }
+
+        function launchFireworks() {
+            const container = document.getElementById('confetti-container');
+            const palette = [
+                'radial-gradient(circle, #fef08a 0%, #f59e0b 45%, transparent 72%)',
+                'radial-gradient(circle, #bae6fd 0%, #38bdf8 45%, transparent 72%)',
+                'radial-gradient(circle, #fbcfe8 0%, #f43f5e 45%, transparent 72%)',
+                'radial-gradient(circle, #bbf7d0 0%, #22c55e 45%, transparent 72%)'
+            ];
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => {
+                    if (document.getElementById('ending-modal').classList.contains('hidden')) return;
+                    const fw = document.createElement('div');
+                    fw.className = 'firework';
+                    fw.style.left = (10 + Math.random() * 80) + 'vw';
+                    fw.style.top = (8 + Math.random() * 48) + 'vh';
+                    fw.style.background = palette[i % palette.length];
+                    container.appendChild(fw);
+                    setTimeout(() => fw.remove(), 1450);
+                }, i * 380);
+            }
+        }
+
+        /* =========================================================================
+           10. 起動処理（ロード時描画＆初回操作でのBGM自動アンロック）
+           ========================================================================= */
+        function bootApp() {
+            renderTitleVisual();
+            updateBGMUI();
+            refreshSaveSlotUI();
+            unlockAndStartTitleBGM();
+        }
+
+        window.onload = bootApp;
+
+        // ブラウザの自動再生制限で一時停止していた場合、画面の初回操作で即座にタイトルBGMを鳴らす
+        ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+            window.addEventListener(evt, () => {
+                if (!state.inGame && state.titleBgmOn && !titlePlaying) {
+                    unlockAndStartTitleBGM();
+                }
+            }, { passive: true });
+        });
+    </script>
+</body>
+</html>
